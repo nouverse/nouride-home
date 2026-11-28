@@ -10,7 +10,7 @@ use std::sync::{Arc, Mutex};
 use daemon::device_sign_in::{self, Outcome};
 use downloads::{Part, Pending, Source, LINE_SCRIPT};
 use link_policy::{Back, Link, NewWindow, NEW_TABS_SCRIPT, USER_AGENT_MARK};
-use shared::Where;
+use shared::{Reply, Where};
 use tauri::webview::{Cookie, DownloadEvent, NewWindowResponse};
 use tauri::{AppHandle, Manager, Webview, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
@@ -57,20 +57,30 @@ fn to_browser(handle: &AppHandle, app: &App, url: &Url, what: &str) {
   }
 }
 
-/// Opens the dashboard, or the cat and Try again when Nouride does not answer. A dashboard already on screen is brought
-/// forward as it is, at the page the person was on. Nouride Home's window closes: the dashboard's "Back to Nouride
-/// Home" is the way to it, and closing the dashboard leaves no window behind. Blocking: never on the main thread.
+/// Opens the dashboard, or the cat and Try again when Nouride does not answer. A dashboard already on screen is
+/// brought forward as it is, at the page the person was on, when it is the Nouride the app opens now. Nouride Home's
+/// window closes: the dashboard's "Back to Nouride Home" is the way to it, and closing the dashboard leaves no window
+/// behind. Another computer's dashboard opens with no question first unless that computer was last seen down
+/// (`place::remote_reply::asks_first`). Blocking: never on the main thread.
 pub fn open(handle: &AppHandle, app: &Arc<App>) {
+  let (url, origin) = app.dashboard();
   if let Some(window) = handle.get_webview_window(LABEL) {
-    if window.url().is_ok_and(|url| !own_page(&url) && url.as_str() != "about:blank") {
+    // Kept from another place (Nouride here, then another computer's), it is loaded again for the place it is now.
+    if window.url().is_ok_and(|shown| !own_page(&shown) && matches!(link_policy::link(shown.as_str(), true, &origin), Link::Here)) {
       come_forward(handle, &window);
       return;
     }
   }
-  let (url, origin) = app.dashboard();
   let remote = app.where_() == Some(Where::Remote);
   let reachable = if remote {
-    crate::poller::fetch(&place::remote_reply::health_url(&origin)).http_code != 0
+    let last = app.inner.lock().unwrap().remote_reply;
+    if place::remote_reply::asks_first(last) {
+      crate::poller::check_remote(app);
+      app.inner.lock().unwrap().remote_reply != Some(Reply::Down)
+    } else {
+      applog::write(&app.layout.app_log(), &format!("the other computer's dashboard opens with no check first (last seen: {last:?})"));
+      true
+    }
   } else {
     crate::poller::fetch(&app.build.health_url()).nouride_answered()
   };

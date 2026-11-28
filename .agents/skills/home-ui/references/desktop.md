@@ -115,7 +115,10 @@ place in the same column; in Settings it opens as a section of the place's card,
 
 ## Home
 
-Another computer: one card, one button, from that computer's `/health` (`place::remote_reply`): "Nouride is running"
+Another computer: one card, one button, from that computer's `/health`, asked every 30 s (`place::remote_reply`). Open
+Nouride opens its dashboard at once, with no question first, unless the last answer was that it is down; then it asks
+once more, and shows the cat with Try again if it still does not answer (`place::remote_reply::asks_first`). With no
+answer yet, the dashboard's own page says whether it is reconnecting. The card: "Nouride is running"
 with the thumbs up, "Nouride isn't answering" with the unplugged cat and Try again, or "Nouride is on another computer",
 "Open it to sign in." with the waving cat when a page stands in front of it. Under the sentence, the address without
 `https://`, in DM Mono in a soft pill.
