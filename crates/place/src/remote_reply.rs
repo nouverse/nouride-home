@@ -17,6 +17,15 @@ pub fn of(health: &Health) -> Reply {
   }
 }
 
+/// Whether opening the other computer's dashboard asks its `/health` first: only when the last answer the app has (the
+/// poller asks every 30 s) was that it is down, so the cat with Try again stands in for the WebView's error page and
+/// Try again asks again. Otherwise the dashboard is opened at once (the owner, 2026-11-28): asked first, far from that
+/// computer, the question cost a round trip and a new connection, 3.1 s at a 1000 ms round trip, before anything was
+/// drawn. With no answer yet, the dashboard's own page says whether it is reconnecting.
+pub fn asks_first(last: Option<Reply>) -> bool {
+  last == Some(Reply::Down)
+}
+
 /// The other computer's `/health`, beside its dashboard.
 pub fn health_url(base: &str) -> String {
   format!("{base}/health")
@@ -43,6 +52,14 @@ mod tests {
   fn a_page_in_front_of_nouride_is_neither_the_dashboard_shows_it() {
     assert_eq!(of(&Health::parse(200, "<html>Sign in</html>")), Reply::Unsure);
     assert_eq!(of(&Health::parse(403, "Forbidden")), Reply::Unsure);
+  }
+
+  #[test]
+  fn the_dashboard_opens_at_once_unless_that_computer_was_last_seen_down() {
+    assert!(!asks_first(None));
+    assert!(!asks_first(Some(Reply::Answers)));
+    assert!(!asks_first(Some(Reply::Unsure)));
+    assert!(asks_first(Some(Reply::Down)));
   }
 
   #[test]

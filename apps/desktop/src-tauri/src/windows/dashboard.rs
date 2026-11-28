@@ -1,18 +1,21 @@
 //! The dashboard in a window of the app: always signed in on this computer's own Nouride, with the app's device token
 //! (`daemon::device_sign_in`), on opening and whenever the dashboard reaches its sign-in page; its own login elsewhere; its user agent marked so the dashboard draws its two ways out of a page; `link_policy` deciding what stays,
 //! what the header's Back does and that "Back to Nouride Home" asks first, in a sheet on this window;
-//! a file it downloads kept in Downloads as `downloads` says, with a line at the foot of the page.
+//! a file it downloads kept in Downloads as `downloads` says, with a line at the foot of the page. Closed, it is hidden
+//! and kept for `looks::window::DASHBOARD_KEPT_MS`, then destroyed.
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use daemon::device_sign_in::{self, Outcome};
 use downloads::{Part, Pending, Source, LINE_SCRIPT};
 use link_policy::{Back, Link, NewWindow, NEW_TABS_SCRIPT, USER_AGENT_MARK};
-use shared::Where;
+use looks::window::{Kept, DASHBOARD_KEPT_MS};
+use shared::{Reply, Where};
 use tauri::webview::{Cookie, DownloadEvent, NewWindowResponse};
-use tauri::{AppHandle, Manager, Webview, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+use tauri::{AppHandle, Manager, Webview, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
 use tauri_plugin_opener::OpenerExt;
 use url::Url;
@@ -30,6 +33,9 @@ static ASKING: AtomicBool = AtomicBool::new(false);
 static LAST_ROUND: Mutex<Option<u64>> = Mutex::new(None);
 /// The next load of the sign-in page is let through: a round from it gave up, and the page is what is left.
 static SHOW_SIGN_IN: AtomicBool = AtomicBool::new(false);
+
+/// The window's closes, so a hidden dashboard is destroyed only when nothing showed it since (`looks::window::Kept`).
+static KEPT: Mutex<Kept> = Mutex::new(Kept::new());
 
 /// WebKit's own user agent on a Mac, with the app's mark: the dashboard reads `NourideHome/`.
 fn user_agent() -> String {
@@ -57,20 +63,30 @@ fn to_browser(handle: &AppHandle, app: &App, url: &Url, what: &str) {
   }
 }
 
-/// Opens the dashboard, or the cat and Try again when Nouride does not answer. A dashboard already on screen is brought
-/// forward as it is, at the page the person was on. Nouride Home's window closes: the dashboard's "Back to Nouride
-/// Home" is the way to it, and closing the dashboard leaves no window behind. Blocking: never on the main thread.
+/// Opens the dashboard, or the cat and Try again when Nouride does not answer. A dashboard already on screen, or closed
+/// and still kept, is brought forward as it is, at the page the person was on, when it is the Nouride the app opens
+/// now. Nouride Home's window closes: the dashboard's "Back to Nouride Home" is the way to it, and closing the dashboard
+/// leaves no window behind. Another computer's dashboard opens with no question first unless that computer was last
+/// seen down (`place::remote_reply::asks_first`). Blocking: never on the main thread.
 pub fn open(handle: &AppHandle, app: &Arc<App>) {
+  let (url, origin) = app.dashboard();
   if let Some(window) = handle.get_webview_window(LABEL) {
-    if window.url().is_ok_and(|url| !own_page(&url) && url.as_str() != "about:blank") {
+    // Kept from another place (Nouride here, then another computer's), it is loaded again for the place it is now.
+    if window.url().is_ok_and(|shown| !own_page(&shown) && matches!(link_policy::link(shown.as_str(), true, &origin), Link::Here)) {
       come_forward(handle, &window);
       return;
     }
   }
-  let (url, origin) = app.dashboard();
   let remote = app.where_() == Some(Where::Remote);
   let reachable = if remote {
-    crate::poller::fetch(&place::remote_reply::health_url(&origin)).http_code != 0
+    let last = app.inner.lock().unwrap().remote_reply;
+    if place::remote_reply::asks_first(last) {
+      crate::poller::check_remote(app);
+      app.inner.lock().unwrap().remote_reply != Some(Reply::Down)
+    } else {
+      applog::write(&app.layout.app_log(), &format!("the other computer's dashboard opens with no check first (last seen: {last:?})"));
+      true
+    }
   } else {
     crate::poller::fetch(&app.build.health_url()).nouride_answered()
   };
@@ -104,6 +120,7 @@ pub fn open(handle: &AppHandle, app: &Arc<App>) {
 }
 
 fn come_forward(handle: &AppHandle, window: &WebviewWindow) {
+  KEPT.lock().unwrap_or_else(|e| e.into_inner()).shown();
   let _ = window.unminimize();
   let _ = window.show();
   let _ = window.set_focus();
@@ -112,7 +129,8 @@ fn come_forward(handle: &AppHandle, window: &WebviewWindow) {
   }
 }
 
-/// Made each time it is opened after a close, which destroys it with its WebKit processes (`open` signs in again). It may stay open across a change of place, so which Nouride
+/// Made each time it is opened after it was destroyed, a while after a close (`hide_kept`), with its WebKit processes
+/// (`open` signs in again). It may stay open across a change of place, so which Nouride
 /// is "here" is read at each navigation, never kept from when the window was made: kept, the other computer's
 /// dashboard went to the browser.
 fn build(handle: &AppHandle, app: &Arc<App>) -> tauri::Result<WebviewWindow> {
@@ -126,7 +144,8 @@ fn build(handle: &AppHandle, app: &Arc<App>) -> tauri::Result<WebviewWindow> {
   ASKING.store(false, Ordering::SeqCst);
   // Each download's file, from its request to its end: on macOS the end does not say where the file went.
   let pending: Arc<Mutex<Pending>> = Arc::default();
-  WebviewWindowBuilder::new(handle, LABEL, WebviewUrl::App("index.html#/opening".into()))
+  let (close_handle, close_app) = (handle.clone(), app.clone());
+  let window = WebviewWindowBuilder::new(handle, LABEL, WebviewUrl::App("index.html#/opening".into()))
     .title(crate::words::t("dashboard_title"))
     .inner_size(1200.0, 800.0)
     .min_inner_size(720.0, 520.0)
@@ -215,7 +234,49 @@ fn build(handle: &AppHandle, app: &Arc<App>) -> tauri::Result<WebviewWindow> {
       }
       _ => true,
     })
-    .build()
+    .build()?;
+  // Its close button, "Back to Nouride Home"'s Go back and the e2e hook all close it: it is hidden instead, and kept.
+  window.on_window_event(move |event| {
+    if let WindowEvent::CloseRequested { api, .. } = event {
+      api.prevent_close();
+      hide_kept(&close_handle, &close_app);
+    }
+  });
+  Ok(window)
+}
+
+/// The dashboard closed: hidden, as it is, and destroyed once `DASHBOARD_KEPT_MS` passed with nothing showing it again.
+fn hide_kept(handle: &AppHandle, app: &Arc<App>) {
+  let Some(window) = handle.get_webview_window(LABEL) else { return };
+  let _ = window.hide();
+  let ticket = KEPT.lock().unwrap_or_else(|e| e.into_inner()).closed();
+  let kept = kept_ms(app);
+  applog::write(&app.layout.app_log(), &format!("the dashboard's window is hidden, kept for {} s", kept / 1000));
+  let (h, app) = (handle.clone(), app.clone());
+  std::thread::spawn(move || {
+    std::thread::sleep(Duration::from_millis(kept));
+    if !KEPT.lock().unwrap_or_else(|e| e.into_inner()).expires(ticket) {
+      return;
+    }
+    if let Some(w) = h.get_webview_window(LABEL) {
+      if !w.is_visible().unwrap_or(true) {
+        let _ = w.destroy();
+        applog::write(&app.layout.app_log(), "the dashboard's window was hidden long enough: destroyed");
+      }
+    }
+  });
+}
+
+/// `DASHBOARD_KEPT_MS`; a Dev build under an e2e run may shorten it (`<data>/e2e/dashboard-kept-ms`), so the end of the
+/// time can be seen without waiting ten minutes.
+fn kept_ms(app: &App) -> u64 {
+  #[cfg(feature = "dev")]
+  if let Some(ms) = std::fs::read_to_string(app.layout.data.join("e2e/dashboard-kept-ms")).ok().and_then(|s| s.trim().parse().ok()) {
+    return ms;
+  }
+  #[cfg(not(feature = "dev"))]
+  let _ = app;
+  DASHBOARD_KEPT_MS
 }
 
 /// One of the dashboard's two ways out of a page, the header's Back or "Back to Nouride Home": `rule` is
@@ -262,7 +323,8 @@ fn ask_to_leave(handle: &AppHandle, app: &Arc<App>, window: &WebviewWindow) {
     });
 }
 
-/// The dashboard's window closes, which destroys it, and Nouride Home comes forward, made again if it was closed.
+/// The dashboard's window closes, which hides it for a while (`hide_kept`), and Nouride Home comes forward, made again
+/// if it was closed.
 fn leave(handle: &AppHandle) {
   let h = handle.clone();
   std::thread::spawn(move || {
