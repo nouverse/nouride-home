@@ -30,10 +30,13 @@ the title hidden: the sidebar runs up under the window buttons and leaves them r
 moves the window (`data-tauri-drag-region`). Linux keeps its own title bar. Closing the window keeps the app in the menu
 bar, and Nouride running.
 
-**Windows live while they are open.** Closing the app's window or the dashboard's destroys it, and its WebKit
-processes with it (on a Mac, about 25 MB for the app's window and 70 to 200 MB for the dashboard's, which grows with
-use; `experiments/2026-11-16-modals-memory`). The app stays in the menu bar. Whatever shows a window makes it again
-when it is gone: the menu bar, a Dock click, Open Nouride, the dashboard's back.
+**Windows live while they are open, the dashboard's ten minutes longer.** Closing the app's window destroys it, and its
+WebKit processes with it (on a Mac, about 25 MB). Closing the dashboard's hides it: opened again within ten minutes
+(`looks::window::DASHBOARD_KEPT_MS`) it is shown as it was, at the same page with nothing loaded again, which far from
+the Nouride it shows is seconds saved; hidden longer, it is destroyed with its WebKit processes (70 to 200 MB, growing
+with use; `experiments/2026-11-16-modals-memory`). A kept dashboard of another place (Nouride here, then another
+computer) is loaded again for the place it is now. The app stays in the menu bar. Whatever shows a window makes it
+again when it is gone: the menu bar, a Dock click, Open Nouride, the dashboard's back.
 
 **Open Nouride is how the app opens.** The menu bar's Open Nouride, a Dock click with no window shown, opening the app
 again and the app's own start all show the same window (`looks::tray::open_target`, `windows::open_nouride`): the
@@ -232,8 +235,8 @@ to turn it into `window.open`, and `link_policy::new_window` decides; a Nouride 
 the Nouride server is stopped. Check Home, then try again." with Try again stand in for the WebView's own error page. The dashboard's
 "Back to Nouride Home" asks first, on any page, in a sheet on the window: "Go back to Nouride Home?", "Nouride keeps
 running and your agents keep answering. Press Open Nouride on Home to come back.", with Go back and Stay
-(`looks::leave`, the phone's words). Go back closes the window (destroying it, as its close button does, which asks
-nothing) and brings Nouride Home forward, made again if it was closed; Stay changes nothing. Over the cat it closes
+(`looks::leave`, the phone's words). Go back closes the window (hiding it for ten minutes, as its close button does,
+which asks nothing) and brings Nouride Home forward, made again if it was closed; Stay changes nothing. Over the cat it closes
 with no question. The Back in the dashboard's header, drawn when the window is narrow, goes back a page, and asks the
 same question at the first page (`spec/link-policy.md`). A file the dashboard downloads goes to the person's Downloads under its own name, a second
 copy numbered (`spec/downloads.md`), and a short line at the foot of the page says "Downloading report.pdf.", then

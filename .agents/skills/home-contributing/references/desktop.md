@@ -94,7 +94,8 @@ write to any of them. Test only Nouride Home Dev, which installs into
 - The e2e hooks (Dev build only, `apps/desktop/src-tauri/src/e2e.rs`): run the app's binary again with `--e2e <action>` and the
   running app does it (single instance): `dump` (the state as JSON into `<data>/e2e/state.json`), `place-here`,
   `place-remote <address>`, `start`, `stop`, `open-dashboard`, `close-dashboard`, `close-main` (both as the window's close
-  button: the window is destroyed), `show <home|connect|versions|settings|logs>` (makes the window again when it is closed),
+  button: Nouride Home's window is destroyed, the dashboard's hidden and destroyed after ten minutes, or after the
+  milliseconds in `<data>/e2e/dashboard-kept-ms` in a Dev build), `show <home|connect|versions|settings|logs>` (makes the window again when it is closed),
   `dashboard-js <script>` (runs a script in the dashboard's window, as a click there would; it returns nothing, so a
   script that reads the page writes what it found into the address with `history.replaceState` for `dump` to show),
   `sheet [button's words]` (the question on the dashboard's window, "Go back to Nouride Home?": its words and
@@ -105,7 +106,7 @@ write to any of them. Test only Nouride Home Dev, which installs into
   `terminate` (ends the app through AppKit, as the Dock's Quit and a logout do), `check-nouride-update`, `shot <name>`
   (a capture of the app's own window only, never the screen). `quit` ends the app as Quit does once answered: Nouride
   stops with it. `dump` shows `agent` (Nouride's plist) and `login` (the login item).
-  `dump` gives each window's size, and `null` for a window that is closed (destroyed). Run by its login item the app
+  `dump` gives each window's size and whether it is visible, and `null` for a window that is destroyed. Run by its login item the app
   has `--login` on its command line, which `scripts/e2e-mac.sh`'s `pgrep -fx` does not match: call the binary with
   `--e2e` directly then. While `<data>/e2e/no-browser` exists, a link the dashboard sends to the browser is
   only logged ("would go to the browser"): the browser is on the person's screen, so open it for real once, at the
