@@ -212,9 +212,14 @@ The icon is the cat's head as a template image (macOS draws it in the menu bar's
 5. Quit Nouride: the app and Nouride with it. While Nouride runs here it asks first, "Quit Nouride?", "Your agents
    stop answering until you open Nouride again.", Quit and Cancel; otherwise the app goes at once.
 
-The Dev build's icon carries a dot in its lower right corner, cut out of the head (`icons-dev/tray.png`, from
-`scripts/make-icons.py`), and its state line starts with "Dev · ", so it is told from the release app beside it. The
-release build's icon and menu do not change.
+The menu bar's icon is the cat's head in its helmet, turned as in the app icon, with the brim's line and the N cut out
+of the silhouette (`icons/tray-helmet.png`, from `scripts/make-icons.py`). The N is a thin round stroke, turned with
+the head and centred between the ears; it is drawn larger than in the app icon, or it would not read at 22 points. The
+plain silhouette, `icons/tray.png`, is kept and still made by the script, though the app no longer draws it.
+
+The Dev build's icon carries a dot in its lower right corner, cut out of the head (`icons-dev/tray-helmet.png`), and
+its state line starts with "Dev · ", so it is told from the release app beside it. The release build's menu does not
+change.
 
 ## The menus at the top of the screen
 
