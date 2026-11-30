@@ -52,10 +52,11 @@ pub enum Words {
   RemoteRunning,
   RemoteDown,
   RemoteUnsure,
+  RemoteReconnecting,
 }
 
 impl Words {
-  pub const ALL: [Words; 15] = [
+  pub const ALL: [Words; 16] = [
     Words::Off,
     Words::SettingUp,
     Words::Starting,
@@ -71,6 +72,7 @@ impl Words {
     Words::RemoteRunning,
     Words::RemoteDown,
     Words::RemoteUnsure,
+    Words::RemoteReconnecting,
   ];
 
   /// The key its title and body start with.
@@ -91,6 +93,7 @@ impl Words {
       Words::RemoteRunning => "remote_running",
       Words::RemoteDown => "remote_down",
       Words::RemoteUnsure => "remote_unsure",
+      Words::RemoteReconnecting => "remote_reconnecting",
     }
   }
 
@@ -144,12 +147,21 @@ pub fn adopted(answers: bool) -> Look {
   }
 }
 
-/// Nouride on another computer, by what its `/health` said (`None` while this computer is still asking). Open is
-/// offered whenever it may work, and only a computer that does not answer at all asks for Try again.
-pub fn remote(reply: Option<Reply>) -> Look {
+/// Asked again, how long the card says it is reconnecting at the least, so a quick answer (no network fails at once)
+/// does not look as if Try again did nothing.
+pub const ASKED_AGAIN_SHOWN_MS: u64 = 1_000;
+
+/// Nouride on another computer, by what its `/health` said (`None` before this computer has asked), and whether the
+/// person asked again (`spec/remote-state.md`). Open is offered whenever it may work, and only a computer that does not
+/// answer at all asks for Try again. Asked again, the card says it is reconnecting, with no button, until the new answer
+/// is in: the last answer, or the waving cat with Open, read as Nouride running while it was not.
+pub fn remote(reply: Option<Reply>, asked_again: bool) -> Look {
   use Action as A;
   use Mascot as M;
   use Tone as T;
+  if asked_again {
+    return look(M::Ride, T::Busy, Words::RemoteReconnecting, A::None, true);
+  }
   match reply {
     None => look(M::Hello, T::Calm, Words::RemoteChecking, A::Open, false),
     Some(Reply::Answers) => look(M::Thumbs, T::Good, Words::RemoteRunning, A::Open, false),
@@ -213,10 +225,10 @@ mod tests {
 
   #[test]
   fn another_computer_offers_open_whenever_it_may_work_and_try_again_only_when_nothing_answers() {
-    assert_eq!(remote(None).action, Action::Open);
-    assert_eq!(remote(Some(Reply::Answers)).words, Words::RemoteRunning);
-    assert_eq!(remote(Some(Reply::Unsure)).action, Action::Open);
-    let down = remote(Some(Reply::Down));
+    assert_eq!(remote(None, false).action, Action::Open);
+    assert_eq!(remote(Some(Reply::Answers), false).words, Words::RemoteRunning);
+    assert_eq!(remote(Some(Reply::Unsure), false).action, Action::Open);
+    let down = remote(Some(Reply::Down), false);
     assert_eq!((down.action, down.mascot), (Action::Retry, Mascot::Unplugged));
   }
 

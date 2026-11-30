@@ -63,7 +63,7 @@ fn every_menu_item_and_notice_has_words() {
       }
     }
   }
-  let _ = looks::status::remote(Some(Reply::Down));
+  let _ = looks::status::remote(Some(Reply::Down), false);
 }
 
 #[test]

@@ -22,7 +22,7 @@ enum class Action { START, OPEN, RETRY, ELSEWHERE, NONE }
 /** Which sentence the screen says. Each has a title and a body in `strings.xml`. */
 enum class Words {
   OFF, SETTING_UP, STARTING, WAKING, RUNNING, RESTARTING, STOPPING, FAILED, UNSUPPORTED,
-  REMOTE_CHECKING, REMOTE_RUNNING, REMOTE_DOWN, REMOTE_UNSURE,
+  REMOTE_CHECKING, REMOTE_RUNNING, REMOTE_DOWN, REMOTE_UNSURE, REMOTE_RECONNECTING,
 }
 
 data class Look(val mascot: Mascot, val tone: Tone, val words: Words, val action: Action, val busy: Boolean)
@@ -49,10 +49,20 @@ object StatusLook {
   }
 
   /**
-   * Nouride on another computer, by what its `/health` said ([reply], null while the phone is still asking). Open is
-   * offered whenever it may work, and only a computer that does not answer at all asks for Try again.
+   * Asked again, how long the card says it is reconnecting at the least, so a quick answer (no network fails at once)
+   * does not look as if Try again did nothing.
    */
-  fun remote(reply: Reply?): Look = when (reply) {
+  const val ASKED_AGAIN_SHOWN_MS = 1_000L
+
+  /**
+   * Nouride on another computer, by what its `/health` said ([reply], null before the phone has asked), and whether the
+   * person asked again (`spec/remote-state.md`). Open is offered whenever it may work, and only a computer that does not
+   * answer at all asks for Try again. Asked again, the card says it is reconnecting, with no button, until the new answer
+   * is in: the last answer, or the waving cat with Open, read as Nouride running while it was not.
+   */
+  fun remote(reply: Reply?, askedAgain: Boolean = false): Look = if (askedAgain) {
+    Look(Mascot.RIDE, Tone.BUSY, Words.REMOTE_RECONNECTING, Action.NONE, busy = true)
+  } else when (reply) {
     null -> Look(Mascot.HELLO, Tone.CALM, Words.REMOTE_CHECKING, Action.OPEN, busy = false)
     Reply.ANSWERS -> Look(Mascot.THUMBS, Tone.GOOD, Words.REMOTE_RUNNING, Action.OPEN, busy = false)
     Reply.DOWN -> Look(Mascot.UNPLUGGED, Tone.WARN, Words.REMOTE_DOWN, Action.RETRY, busy = false)

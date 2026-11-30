@@ -52,6 +52,8 @@ pub struct Inner {
   pub job: Job,
   pub health: Option<Health>,
   pub remote_reply: Option<Reply>,
+  /// Try again's question is out: Home says it is reconnecting (`looks::status::remote`).
+  pub remote_asked_again: bool,
   pub lan: Option<String>,
   pub nouride_card: NourideCard,
   pub app_card: AppCard,
@@ -94,6 +96,7 @@ impl App {
         job: Job::default(),
         health: None,
         remote_reply: None,
+        remote_asked_again: false,
         lan: None,
         nouride_card: NourideCard { step: NourideStep::Checking, ready: None, percent: 0 },
         app_card: AppCard { step: AppStep::Checking, ready: None, percent: 0 },
@@ -201,7 +204,7 @@ impl App {
 
   pub fn look(&self, inner: &Inner) -> Look {
     match self.where_() {
-      Some(Where::Remote) => looks::status::remote(inner.remote_reply),
+      Some(Where::Remote) => looks::status::remote(inner.remote_reply, inner.remote_asked_again),
       _ if self.adopted() => looks::status::adopted(inner.health.as_ref().is_some_and(Health::nouride_answered)),
       _ if inner.install_failed => looks::status::setup_failed(),
       _ => looks::status::of(inner.phase, inner.answering),

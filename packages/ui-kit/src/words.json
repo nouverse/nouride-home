@@ -37,6 +37,8 @@
   "remote_unsure_body": "Open it to sign in.",
   "remote_down_title": "Nouride isn't answering",
   "remote_down_body": "Check that the other computer is on and online, then try again.",
+  "remote_reconnecting_title": "Reconnecting to Nouride",
+  "remote_reconnecting_body": "Checking that the other computer answers.",
   "action_start": "Start",
   "action_open": "Open Nouride",
   "action_retry": "Try again",
