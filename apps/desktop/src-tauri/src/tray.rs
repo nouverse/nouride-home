@@ -15,11 +15,12 @@ use crate::{commands, windows};
 
 pub const ID: &str = "nouride-home";
 
-/// The cat's head; the Dev build's carries a dot, so the two builds side by side in the menu bar are told apart.
+/// The cat's head in its helmet, the brim line and the N cut out; the Dev build's carries a dot, so the two builds side
+/// by side in the menu bar are told apart.
 #[cfg(not(feature = "dev"))]
-const ICON: &[u8] = include_bytes!("../icons/tray.png");
+const ICON: &[u8] = include_bytes!("../icons/tray-helmet.png");
 #[cfg(feature = "dev")]
-const ICON: &[u8] = include_bytes!("../icons-dev/tray.png");
+const ICON: &[u8] = include_bytes!("../icons-dev/tray-helmet.png");
 
 /// The items last drawn, for the e2e dump.
 pub static LAST: Mutex<Vec<(String, String, bool)>> = Mutex::new(Vec::new());

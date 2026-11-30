@@ -3,7 +3,9 @@
 
 macOS draws an app icon as a rounded square on Apple's grid (an 824-pixel body on a 1024 canvas), so the cat's head
 sits on its lavender there, as it sits on a disc on Android; the Dev build's is the same cat on yellow. The menu bar's
-icon is the head's silhouette as a template image (black and alpha only), which macOS draws in the menu bar's colour.
+icon is the head's silhouette as a template image (black and alpha only), which macOS draws in the menu bar's colour;
+the app draws the one with the helmet's brim line and its N cut out (tray-helmet.png), and the plain one (tray.png) is
+kept.
 A template has no colour to tell the Dev build by, so the Dev build's carries a shape: a filled dot in the lower right
 corner, cut out of the head with a clear ring so it reads as a badge at menu bar size.
 
@@ -12,6 +14,8 @@ app's name in Fredoka, ink on lavender; the Dev build's on yellow, with its own 
 
 Run from the repository's root: python3 scripts/make-icons.py, then `bunx tauri icon` on each source (README).
 """
+import math
+
 from PIL import Image, ImageDraw, ImageFont
 
 CANVAS = 1024
@@ -42,6 +46,55 @@ def tray_icon(out: str, px: int, dev: bool = False) -> None:
     square = Image.new("RGBA", (side, side), (0, 0, 0, 0))
     square.alpha_composite(cat, ((side - cat.size[0]) // 2, (side - cat.size[1]) // 2))
     alpha = square.split()[3].resize((px, px), Image.LANCZOS)
+    if dev:
+        alpha = dev_badge(alpha, px)
+    template = Image.new("RGBA", (px, px), (0, 0, 0, 0))
+    template.putalpha(alpha)
+    template.save(out)
+
+
+# The helmet's lines, in icon_cat.webp's pixels: the brim's top edge, left to right, and the N on the dome, centred
+# between the ears and turned with the head.
+BRIM = [(42.1, 291.9), (107.8, 261.0), (186.7, 234.1), (285.4, 215.0), (351.1, 211.7), (416.9, 224.9)]
+BRIM_WIDTH = 15.8
+N_CENTRE = (235.4, 164.4)
+N_SIZE = (48.7, 71.0)
+N_WIDTH = 13.8
+N_TURN = -14  # degrees
+N_LEAN = -0.05  # horizontal shift per unit of height
+
+
+def n_stroke(scale: float) -> list[tuple[float, float]]:
+    """The N as one stroke: left stem up, the diagonal down, right stem up."""
+    w, h = N_SIZE
+    turn = math.radians(N_TURN)
+    points = []
+    for x, y in ((-w / 2, h / 2), (-w / 2, -h / 2), (w / 2, h / 2), (w / 2, -h / 2)):
+        x += N_LEAN * y
+        rx = x * math.cos(turn) - y * math.sin(turn)
+        ry = x * math.sin(turn) + y * math.cos(turn)
+        points.append(((N_CENTRE[0] + rx) * scale, (N_CENTRE[1] + ry) * scale))
+    return points
+
+
+def helmet_tray_icon(out: str, px: int, dev: bool = False) -> None:
+    """The head's silhouette with the helmet's brim line and its N cut out, drawn at four times the cat's size."""
+    scale = 4
+    cat = Image.open("assets/icon_cat.webp").convert("RGBA")
+    box = cat.getbbox()
+    alpha = cat.split()[3].resize((cat.width * scale, cat.height * scale), Image.LANCZOS)
+    draw = ImageDraw.Draw(alpha)
+    draw.line([(x * scale, y * scale) for x, y in BRIM], fill=0, width=round(BRIM_WIDTH * scale), joint="curve")
+    stroke = n_stroke(scale)
+    width = round(N_WIDTH * scale)
+    draw.line(stroke, fill=0, width=width, joint="curve")
+    for x, y in (stroke[0], stroke[-1]):
+        draw.ellipse((x - width / 2, y - width / 2, x + width / 2, y + width / 2), fill=0)
+    alpha = alpha.crop(tuple(v * scale for v in box))
+    side = max(alpha.size)
+    square = Image.new("L", (side, side), 0)
+    square.paste(alpha, ((side - alpha.width) // 2, (side - alpha.height) // 2))
+    alpha = square.resize((px, px), Image.LANCZOS)
     if dev:
         alpha = dev_badge(alpha, px)
     template = Image.new("RGBA", (px, px), (0, 0, 0, 0))
@@ -104,4 +157,6 @@ if __name__ == "__main__":
     app_icon(DEV, "apps/desktop/src-tauri/icons-dev/source.png")
     tray_icon("apps/desktop/src-tauri/icons/tray.png", 44)
     tray_icon("apps/desktop/src-tauri/icons-dev/tray.png", 44, dev=True)
+    helmet_tray_icon("apps/desktop/src-tauri/icons/tray-helmet.png", 44)
+    helmet_tray_icon("apps/desktop/src-tauri/icons-dev/tray-helmet.png", 44, dev=True)
     print("icons written")
