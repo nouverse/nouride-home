@@ -124,7 +124,9 @@ once more, and shows the cat with Try again if it still does not answer (`place:
 answer yet, the dashboard's own page says whether it is reconnecting. The card: "Nouride is running"
 with the thumbs up, "Nouride isn't answering" with the unplugged cat and Try again, or "Nouride is on another computer",
 "Open it to sign in." with the waving cat when a page stands in front of it. Under the sentence, the address without
-`https://`, in DM Mono in a soft pill.
+`https://`, in DM Mono in a soft pill. Try again says "Reconnecting to Nouride", "Checking that the other computer
+answers.", with the cat on its scooter and no button, until the answer is in and for at least a second, never the last
+answer or the waving cat with Open while it asks (`spec/remote-state.md`).
 
 This computer: one sentence of state and one main button, from `looks::status`:
 

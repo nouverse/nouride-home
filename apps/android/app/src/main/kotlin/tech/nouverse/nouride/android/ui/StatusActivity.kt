@@ -7,6 +7,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -246,7 +247,7 @@ class StatusActivity : Activity() {
   private fun render() {
     val where = place.where()
     val address = place.address()
-    val look = if (where == Where.REMOTE) StatusLook.remote(reply)
+    val look = if (where == Where.REMOTE) StatusLook.remote(reply, askedAgain)
     else StatusLook.of(ServerState.phase, answering = ServerState.health?.ok == true)
     val keepRunning = PowerSettings.keepRunning(this)
     val mayStop = where == Where.PHONE && keepRunning == KeepRunning.ASK
@@ -277,8 +278,12 @@ class StatusActivity : Activity() {
 
   private fun onPrimary() {
     if (place.where() == Where.REMOTE) {
-      // Open while that computer may answer; Try again when it did not.
-      return if (StatusLook.remote(reply).action == Action.RETRY) checkRemote(again = true) else openDashboard()
+      // Open while that computer may answer; Try again when it did not; nothing while it is asked again.
+      return when (StatusLook.remote(reply, askedAgain).action) {
+        Action.RETRY -> checkRemote(askAgain = true)
+        Action.OPEN -> openDashboard()
+        else -> Unit
+      }
     }
     when (StatusLook.of(ServerState.phase, ServerState.health?.ok == true).action) {
       Action.START, Action.RETRY -> startServer()
@@ -295,6 +300,7 @@ class StatusActivity : Activity() {
   private fun runOnThisPhone() {
     place.onThisPhone()
     reply = null
+    askedAgain = false
     show(Section.HOME)
     if (ServerState.phase == ServerState.Phase.STOPPED || ServerState.phase == ServerState.Phase.FAILED) startServer()
   }
@@ -344,27 +350,31 @@ class StatusActivity : Activity() {
   private var reply: Reply? = null
   private var replyFor: String? = null
   private var asking = 0
+  /** Try again's question is out: the card says it is reconnecting (`StatusLook.remote`). */
+  private var askedAgain = false
 
   /**
-   * [again]: the person asked (Try again, a new address), so the card says it is checking. Coming back to the screen
-   * keeps the last answer up until the new one is in, rather than flicker through "checking" each time.
+   * [again]: a new address, so the card says it has not heard from it yet. [askAgain]: Try again, so the card says it
+   * is reconnecting until the answer is in, and at least `ASKED_AGAIN_SHOWN_MS`. Coming back to the screen keeps the
+   * last answer up until the new one is in, rather than flicker through "checking" each time.
    */
-  private fun checkRemote(again: Boolean = false) {
+  private fun checkRemote(again: Boolean = false, askAgain: Boolean = false) {
     val base = place.address() ?: return
     val ask = ++asking
-    if (again || replyFor != base) {
-      reply = null
-      render()
-    }
+    if (askAgain) askedAgain = true
+    if (again || replyFor != base) reply = null
+    if (again || askAgain || replyFor != base) render()
+    val shownUntil = if (askAgain) SystemClock.uptimeMillis() + StatusLook.ASKED_AGAIN_SHOWN_MS else 0L
     thread(name = "remote-health") {
       val answer = RemoteReply.of(HealthPoller(RemoteReply.healthUrl(base), 0) {}.check())
-      handler.post {
+      handler.postAtTime({
         // A later question, or another address, owns the screen now.
-        if (ask != asking || place.address() != base) return@post
+        if (ask != asking || place.address() != base) return@postAtTime
         reply = answer
         replyFor = base
+        askedAgain = false
         render()
-      }
+      }, shownUntil)
     }
   }
 

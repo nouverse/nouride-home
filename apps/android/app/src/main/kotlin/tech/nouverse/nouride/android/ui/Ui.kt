@@ -230,6 +230,7 @@ internal fun Words.title(): Int = when (this) {
   Words.REMOTE_CHECKING, Words.REMOTE_UNSURE -> R.string.remote_title
   Words.REMOTE_RUNNING -> R.string.running_title
   Words.REMOTE_DOWN -> R.string.remote_down_title
+  Words.REMOTE_RECONNECTING -> R.string.remote_reconnecting_title
 }
 
 internal fun Words.body(): Int = when (this) {
@@ -246,6 +247,7 @@ internal fun Words.body(): Int = when (this) {
   Words.REMOTE_RUNNING -> R.string.remote_running_body
   Words.REMOTE_DOWN -> R.string.remote_down_body
   Words.REMOTE_UNSURE -> R.string.remote_unsure_body
+  Words.REMOTE_RECONNECTING -> R.string.remote_reconnecting_body
 }
 
 internal fun Step.label(): Int = when (this) {

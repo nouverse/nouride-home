@@ -111,13 +111,13 @@ mod tests {
   fn open_shows_the_dashboard_only_when_there_is_one_to_reach() {
     let running = status::of(Phase::Running, true);
     assert_eq!(open_target(Some(Where::Here), &running), Target::Dashboard);
-    assert_eq!(open_target(Some(Where::Remote), &status::remote(Some(Reply::Answers))), Target::Dashboard);
+    assert_eq!(open_target(Some(Where::Remote), &status::remote(Some(Reply::Answers), false)), Target::Dashboard);
     assert_eq!(open_target(Some(Where::Here), &status::adopted(true)), Target::Dashboard);
     assert_eq!(open_target(None, &running), Target::Home);
     for phase in [Phase::Stopped, Phase::Installing, Phase::Starting, Phase::Failed] {
       assert_eq!(open_target(Some(Where::Here), &status::of(phase, false)), Target::Home, "{phase:?}");
     }
-    assert_eq!(open_target(Some(Where::Remote), &status::remote(Some(Reply::Down))), Target::Home);
+    assert_eq!(open_target(Some(Where::Remote), &status::remote(Some(Reply::Down), false)), Target::Home);
     assert_eq!(open_target(Some(Where::Here), &status::setup_failed()), Target::Home);
   }
 
@@ -143,7 +143,7 @@ mod tests {
 
   #[test]
   fn another_computer_or_a_nouride_not_the_apps_is_never_started_or_turned_off_from_here() {
-    let look = status::remote(Some(Reply::Answers));
+    let look = status::remote(Some(Reply::Answers), false);
     assert_eq!(ids(&menu(input(Some(Where::Remote), &look, true, Phase::Running))), [STATE, OPEN, QUIT]);
     let adopted = status::adopted(true);
     assert_eq!(ids(&menu(input(Some(Where::Here), &adopted, false, Phase::Running))), [STATE, OPEN, QUIT]);

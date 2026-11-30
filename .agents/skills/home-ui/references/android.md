@@ -98,7 +98,10 @@ Answered "another computer", Home keeps its one card and one button, for that co
 asked when the screen opens and on Try again (`server/RemoteReply`), and the card says "Nouride is running" with the
 thumbs up, "Nouride isn't answering" with the unplugged cat and Try again (no answer, or a tunnel whose computer is
 off), or "Nouride is on another computer", "Open it to sign in." with the waving cat when a page stands in front of it
-(Cloudflare Access). Under the sentence, the address without `https://`, in DM Mono in a soft pill.
+(Cloudflare Access). Under the sentence, the address without `https://`, in DM Mono in a soft pill. Try again says
+"Reconnecting to Nouride", "Checking that the other computer answers.", with the cat on its scooter and no button,
+until the answer is in and for at least a second, never the last answer or the waving cat with Open while it asks
+(`spec/remote-state.md`).
 
 Answered "this phone", one sentence of state, in plain words, and one main button. Each state has its own sentence and
 its own button:

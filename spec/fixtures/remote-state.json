@@ -1,0 +1,14 @@
+{
+  "about": "What Home's card says about Nouride on another computer: the last answer of its /health (null: none yet) and whether the person asked again (Try again). See spec/remote-state.md. `words` is the key of the title and body; `action` the one button.",
+  "asked_again_shown_ms": 1000,
+  "states": [
+    { "reply": null, "asked_again": false, "expect": { "words": "remote_checking", "mascot": "hello", "tone": "calm", "action": "open", "busy": false } },
+    { "reply": "answers", "asked_again": false, "expect": { "words": "remote_running", "mascot": "thumbs", "tone": "good", "action": "open", "busy": false } },
+    { "reply": "unsure", "asked_again": false, "expect": { "words": "remote_unsure", "mascot": "hello", "tone": "calm", "action": "open", "busy": false } },
+    { "reply": "down", "asked_again": false, "expect": { "words": "remote_down", "mascot": "unplugged", "tone": "warn", "action": "retry", "busy": false } },
+    { "reply": null, "asked_again": true, "expect": { "words": "remote_reconnecting", "mascot": "ride", "tone": "busy", "action": "none", "busy": true } },
+    { "reply": "answers", "asked_again": true, "expect": { "words": "remote_reconnecting", "mascot": "ride", "tone": "busy", "action": "none", "busy": true } },
+    { "reply": "unsure", "asked_again": true, "expect": { "words": "remote_reconnecting", "mascot": "ride", "tone": "busy", "action": "none", "busy": true } },
+    { "reply": "down", "asked_again": true, "expect": { "words": "remote_reconnecting", "mascot": "ride", "tone": "busy", "action": "none", "busy": true } }
+  ]
+}

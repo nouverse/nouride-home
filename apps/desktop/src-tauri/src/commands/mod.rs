@@ -99,13 +99,20 @@ pub fn start(handle: AppHandle, app: AppState) {
   start_now(&handle, &app);
 }
 
-/// Try again: the setup again when it never finished, the other computer asked again, or Nouride started again.
+/// Try again: the setup again when it never finished, the other computer asked again, or Nouride started again. Asked
+/// again, Home says it is reconnecting until the answer is in, and at least `ASKED_AGAIN_SHOWN_MS`.
 pub fn retry_now(handle: &AppHandle, app: &Arc<App>) {
   match app.where_() {
     Some(Where::Remote) => {
-      app.inner.lock().unwrap().remote_reply = None;
+      let started = std::time::Instant::now();
+      app.inner.lock().unwrap().remote_asked_again = true;
       poller::send(handle, app);
       poller::check_remote(app);
+      let least = std::time::Duration::from_millis(looks::status::ASKED_AGAIN_SHOWN_MS);
+      std::thread::sleep(least.saturating_sub(started.elapsed()));
+      app.inner.lock().unwrap().remote_asked_again = false;
+      // Not `tick`: from a zero `remote_at` it would ask that computer a second time before Home hears the answer.
+      return poller::send(handle, app);
     }
     _ if app.adopted() => {}
     _ if !app.ours() => setup::first(handle.clone(), app.clone(), None),
@@ -279,7 +286,7 @@ pub fn logs(app: AppState) -> Logs {
     }),
     ("Phase", format!("{:?}, answering {}", inner.phase, inner.answering)),
     ("Health", inner.health.as_ref().map(|h| h.summary()).unwrap_or_else(|| "not asked".into())),
-    ("Remote", format!("{:?}", inner.remote_reply)),
+    ("Remote", format!("{:?}{}", inner.remote_reply, if inner.remote_asked_again { ", asking again" } else { "" })),
     ("Installed by the app", format!("{}", s.ours)),
     ("Already on this computer", format!("{}", s.adopted)),
     ("LaunchAgent", format!("{} at {}", app.build.agent_label, app.agent.path.display())),

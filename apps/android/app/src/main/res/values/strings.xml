@@ -134,6 +134,8 @@
   <string name="remote_unsure_body">Open it to sign in.</string>
   <string name="remote_down_title">Nouride isn\'t answering</string>
   <string name="remote_down_body">Check that the other computer is on and online, then try again.</string>
+  <string name="remote_reconnecting_title">Reconnecting to Nouride</string>
+  <string name="remote_reconnecting_body">Checking that the other computer answers.</string>
   <string name="remote_connect_title">Open Nouride on another device</string>
   <string name="remote_connect_body">Scan the code with a tablet\'s or a computer\'s camera, or send them the address.</string>
   <string name="remote_connect_sign_in">Sign in with that Nouride\'s username and password.</string>
