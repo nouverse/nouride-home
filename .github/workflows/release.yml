@@ -1,8 +1,16 @@
-# A release of Nouride Home: publish a release `vX.Y.Z` on GitHub and this builds the APK from the pinned inputs, runs
-# the unit tests, signs it with the release key, checks the signature against scripts/release-cert.sha256, and
-# attaches it to that release with its sha256. Never on a push. The tag must be `v` and the repository's VERSION, the one
-# version of both apps, which the APK carries. Run by hand (Actions → Release → Run workflow) it builds VERSION's APK
-# as a dry run: kept as the run's artifact for 7 days, nothing attached. The desktop app is not built here yet.
+# A release of Nouride Home: publish a release `vX.Y.Z` on GitHub and this builds both apps from the pinned inputs and
+# attaches them to that release. Never on a push. The tag must be `v` and the repository's VERSION, the one version of
+# both apps, which each app carries (scripts/release-version).
+#
+# - apk: runs the unit tests, builds the APK, signs it with the release key, checks the signature against
+#   scripts/release-cert.sha256, and attaches it with its sha256.
+# - mac: builds the desktop app for Apple silicon, signs it ad-hoc (no Apple Developer ID yet, so not notarized),
+#   makes a .dmg (scripts/package-mac.sh) and attaches it with its sha256, then adds the Mac lines to the release notes.
+# - cask: sets the version and sha256 of the `nouride-home` cask in nouverse/homebrew-tap to the .dmg just attached,
+#   pushed with that repository's deploy key (secret HOMEBREW_TAP_DEPLOY_KEY).
+#
+# Run by hand (Actions -> Release -> Run workflow) it is a dry run of VERSION: the APK and the .dmg are kept as the
+# run's artifacts for 7 days, nothing is attached, and the cask's change is shown and checked with `git push --dry-run`.
 name: Release
 
 on:
@@ -24,16 +32,13 @@ jobs:
           ref: ${{ github.event.release.tag_name || github.ref }}
 
       - name: Version
+        id: version
         env:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
-          v=$(cat VERSION)
-          echo "$v" | grep -Eq '^[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}$' || { echo "VERSION is not x.y.z: $v" >&2; exit 1; }
-          if [ -n "$RELEASE_TAG" ] && [ "$RELEASE_TAG" != "v$v" ]; then
-            echo "the tag is $RELEASE_TAG but VERSION says $v: bump VERSION on main first" >&2; exit 1
-          fi
-          scripts/bump-version --check
+          v=$(scripts/release-version $RELEASE_TAG)
           echo "NOURIDE_HOME_VERSION=$v" >> "$GITHUB_ENV"
+          echo "version=$v" >> "$GITHUB_OUTPUT"
 
       - name: Toolchain cache
         uses: actions/cache@v4
@@ -102,3 +107,141 @@ jobs:
         run: |
           gh release upload "$RELEASE_TAG" --clobber \
             "nouride-home-$NOURIDE_HOME_VERSION.apk" "nouride-home-$NOURIDE_HOME_VERSION.apk.sha256"
+
+  mac:
+    # Apple silicon (arm64), GitHub's own runner.
+    runs-on: macos-15
+    timeout-minutes: 60
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      sha256: ${{ steps.package.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name || github.ref }}
+
+      - name: Version
+        id: version
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          v=$(scripts/release-version $RELEASE_TAG)
+          echo "NOURIDE_HOME_VERSION=$v" >> "$GITHUB_ENV"
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
+      - name: Developer ID
+        # The switch for signing with a Developer ID and notarizing: once these secrets exist, this job must sign and
+        # notarize with them instead of signing ad-hoc. That path is not written yet, so it stops here rather than
+        # attach an ad-hoc build to a release someone meant to be notarized.
+        env:
+          CERT: ${{ secrets.MACOS_DEVELOPER_ID_P12_B64 }}
+          NOTARY: ${{ secrets.MACOS_NOTARY_API_KEY_P8_B64 }}
+        run: |
+          if [ -n "$CERT$NOTARY" ]; then
+            echo "MACOS_DEVELOPER_ID_P12_B64 or MACOS_NOTARY_API_KEY_P8_B64 is set, but this workflow only signs ad-hoc so far" >&2
+            exit 1
+          fi
+          echo "no Developer ID secrets: signing ad-hoc"
+
+      - name: Rust
+        # rust-toolchain.toml's channel, installed by rustup on its first use.
+        run: rustup show active-toolchain || rustup toolchain install
+
+      - name: Cargo cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: mac-cargo-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+
+      - name: Build
+        # `bun run build:release` with Cargo.lock held as it is.
+        run: |
+          bun install --frozen-lockfile
+          cd apps/desktop
+          bun --bun tauri build -- --locked
+
+      - name: Sign and package
+        id: package
+        run: |
+          scripts/package-mac.sh "target/release/bundle/macos/Nouride Home.app" "$NOURIDE_HOME_VERSION" dist-mac
+          echo "sha256=$(cut -d' ' -f1 "dist-mac/nouride-home-$NOURIDE_HOME_VERSION.dmg.sha256")" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nouride-home-mac-${{ env.NOURIDE_HOME_VERSION }}
+          path: dist-mac/nouride-home-*.dmg*
+          retention-days: 7
+
+      - name: Release notes
+        # The Mac lines, added once below the notes written for the release; a dry run shows them in its summary.
+        run: |
+          v=$NOURIDE_HOME_VERSION
+          cat > "$RUNNER_TEMP/mac-notes.md" <<NOTES
+
+          - **On a Mac (Apple silicon, macOS 13 or later):** install with Homebrew: \`brew install --cask nouverse/tap/nouride-home\`
+          - **Mac, downloaded by hand:** open nouride-home-$v.dmg and drag Nouride Home to Applications. Once, in Terminal: \`xattr -dr com.apple.quarantine "/Applications/Nouride Home.app"\`. The app is not notarized by Apple yet, and macOS refuses to open it without this. Homebrew does it for you.
+          NOTES
+          cat "$RUNNER_TEMP/mac-notes.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Attach to the release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          gh release upload "$RELEASE_TAG" --clobber \
+            "dist-mac/nouride-home-$NOURIDE_HOME_VERSION.dmg" "dist-mac/nouride-home-$NOURIDE_HOME_VERSION.dmg.sha256"
+          gh release view "$RELEASE_TAG" --json body -q .body > "$RUNNER_TEMP/notes.md"
+          if ! grep -q 'nouverse/tap/nouride-home' "$RUNNER_TEMP/notes.md"; then
+            cat "$RUNNER_TEMP/mac-notes.md" >> "$RUNNER_TEMP/notes.md"
+            gh release edit "$RELEASE_TAG" --notes-file "$RUNNER_TEMP/notes.md"
+          fi
+
+  cask:
+    needs: mac
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      VERSION: ${{ needs.mac.outputs.version }}
+      SHA256: ${{ needs.mac.outputs.sha256 }}
+    steps:
+      - name: Deploy key
+        # Write access to nouverse/homebrew-tap only. GitHub's host key is the one it publishes (api.github.com/meta).
+        env:
+          KEY: ${{ secrets.HOMEBREW_TAP_DEPLOY_KEY }}
+        run: |
+          test -n "$KEY" || { echo "the HOMEBREW_TAP_DEPLOY_KEY secret is missing" >&2; exit 1; }
+          install -m 700 -d "$RUNNER_TEMP/ssh"
+          printf '%s\n' "$KEY" > "$RUNNER_TEMP/ssh/key"
+          chmod 600 "$RUNNER_TEMP/ssh/key"
+          echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" > "$RUNNER_TEMP/ssh/known_hosts"
+          echo "GIT_SSH_COMMAND=ssh -i $RUNNER_TEMP/ssh/key -o IdentitiesOnly=yes -o UserKnownHostsFile=$RUNNER_TEMP/ssh/known_hosts -o StrictHostKeyChecking=yes" >> "$GITHUB_ENV"
+
+      - name: Update the cask
+        run: |
+          git clone -q --depth 1 git@github.com:nouverse/homebrew-tap.git tap
+          cd tap
+          f=Casks/nouride-home.rb
+          sed -i -E "s/^  version \"[^\"]*\"$/  version \"$VERSION\"/; s/^  sha256 \"[0-9a-f]{64}\"$/  sha256 \"$SHA256\"/" "$f"
+          grep -qx "  version \"$VERSION\"" "$f" && grep -qx "  sha256 \"$SHA256\"" "$f" || {
+            echo "$f has no version or sha256 line this step can set" >&2; exit 1
+          }
+          git diff
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -am "nouride-home $VERSION" || echo "the cask is already at $VERSION with this sha256"
+
+      - name: Push
+        working-directory: tap
+        run: |
+          if [ "${{ github.event_name }}" = release ]; then
+            git push origin HEAD:main
+          else
+            git push --dry-run origin HEAD:main
+          fi

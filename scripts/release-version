@@ -1,0 +1,17 @@
+#!/bin/sh
+# The version a release build carries: VERSION, checked. Prints it, or exits 1 and says why.
+#
+#   scripts/release-version            # a dry run: VERSION must be x.y.z and agree with every file that states it
+#   scripts/release-version v0.2.3     # a release: also the tag must be `v` and VERSION
+#
+# Both release jobs (the APK and the Mac app) run it, so they refuse the same releases.
+set -eu
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+v=$(cat "$ROOT/VERSION")
+echo "$v" | grep -Eq '^[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}$' || { echo "VERSION is not x.y.z: $v" >&2; exit 1; }
+tag=${1:-}
+if [ -n "$tag" ] && [ "$tag" != "v$v" ]; then
+  echo "the tag is $tag but VERSION says $v: bump VERSION on main first" >&2; exit 1
+fi
+"$ROOT/scripts/bump-version" --check >&2
+echo "$v"
