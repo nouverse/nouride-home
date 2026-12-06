@@ -61,11 +61,36 @@ bun run build:release    # Nouride Home, target/release/bundle/macos/Nouride Hom
 
 `target/` is the Cargo workspace's, at the repository's root. Both build the screens first (`beforeBuildCommand` in
 `tauri.conf.json`). The Tauri CLI runs under Bun (`bun --bun`): a Mac with no Node needs nothing more. Builds
-are unsigned (ad-hoc): no Apple Developer account yet.
+are signed ad-hoc only: no Apple Developer account yet.
 
 Nouride's `service install --kind launchd` writes its start command split on spaces (up to 0.8.38 at least), so an
 install under `~/Library/Application Support` got a plist launchd could not run (exit 126). `service::launchd::
 with_program` puts the binary's path back as one argument; keep it until Nouride writes the argv whole.
+
+## Releases
+
+A published release `vX.Y.Z` runs `.github/workflows/release.yml`. Its `mac` job builds the release app on GitHub's
+Apple Silicon runner (`macos-15`) with the pinned toolchain (`rust-toolchain.toml`, `bun.lock`, Cargo.lock held with
+`--locked`), and `scripts/package-mac.sh` refuses an app whose bundle id or version is not the release's, signs it
+ad-hoc (`codesign --force --deep -s -`), checks the signature and makes `nouride-home-X.Y.Z.dmg` (the app beside a link
+to /Applications) and its `.sha256`. Both are attached, and the Mac lines (the cask, the one-time `xattr` for a
+downloaded `.dmg`) are added once to the release notes. The `cask` job then sets `version` and `sha256` of
+`Casks/nouride-home.rb` in nouverse/homebrew-tap and pushes with that repository's deploy key (secret
+`HOMEBREW_TAP_DEPLOY_KEY`; deploy keys are allowed in the nouverse organization for this). Run by hand, the workflow is
+a dry run: the `.dmg` is kept as an artifact for 7 days and the cask's change is only shown, and the key checked with
+`git push --dry-run`.
+
+The app is not notarized (no Developer ID). A quarantined copy does not open, so the cask clears the attribute in
+`postflight_steps`; Homebrew removed `--no-quarantine` in 6.0.14. The switch for Developer ID signing and notarizing
+is the secrets `MACOS_DEVELOPER_ID_P12_B64` and `MACOS_NOTARY_API_KEY_P8_B64`: while that path is not written, the job
+stops when either is set, rather than attach an ad-hoc build to a release meant to be notarized.
+
+Check a dry run's `.dmg` on a Mac before trusting a change to the job: `codesign -dv` (`Signature=adhoc`,
+`Identifier=tech.nouverse.nouride.home`), `codesign --verify --deep --strict`, and the Info.plist's
+`CFBundleShortVersionString`. Install the cask against it with a scratch tap whose `url` is the `.dmg`'s `file://`
+path and `--appdir` in a scratch folder, with `HOMEBREW_NO_AUTOREMOVE=1` (else `brew uninstall` also removes the
+Mac's unneeded formulae). A copy with the release's bundle id hands itself to an installed Nouride Home that runs
+(single instance) and exits.
 
 ## Tests
 
