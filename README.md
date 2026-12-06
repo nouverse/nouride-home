@@ -59,8 +59,8 @@ Android and desktop live in this repository with one version (`VERSION`): a rele
 | | Android | Desktop |
 | --- | --- | --- |
 | Code | `apps/android` (Kotlin) | `apps/desktop` (Tauri v2, React), `crates/` (Rust), `packages/ui-kit` |
-| Status | Released (0.2.1) for phones; Android TV on `main`, not released yet | v0.1, macOS on Apple Silicon; not part of a release yet |
-| Download | [Releases](https://github.com/nouverse/nouride-home/releases): `nouride-home-X.Y.Z.apk` | Build it (below) |
+| Status | Released (0.2.1) for phones; Android TV on `main`, not released yet | v0.1, macOS on Apple Silicon; part of every release from the next one |
+| Download | [Releases](https://github.com/nouverse/nouride-home/releases): `nouride-home-X.Y.Z.apk` | From the next release: `brew install --cask nouverse/tap/nouride-home`, or `nouride-home-X.Y.Z.dmg` on [Releases](https://github.com/nouverse/nouride-home/releases) |
 
 What both do the same way (the address of another computer, which links stay in the dashboard's window, release
 versions) is written once in `spec/`, with cases both apps' tests read.
@@ -187,6 +187,35 @@ Developer ID yet; see `docs/rfc/0001-desktop-v0.1.md`.
 What it is built on: [Tauri](https://tauri.app) 2 (the window, the WebView, the tray and the updater are Tauri's and
 the system's WebKit), React and Tailwind for the screens, and launchd for keeping Nouride running. Nouride itself is
 downloaded and checked by its own installer.
+
+### Download
+
+From the next release on, each release has the Mac app, for Apple Silicon and macOS 13 or later. With
+[Homebrew](https://brew.sh):
+
+```sh
+brew install --cask nouverse/tap/nouride-home
+```
+
+Or download `nouride-home-X.Y.Z.dmg` from [Releases](https://github.com/nouverse/nouride-home/releases), open it and
+drag Nouride Home to Applications. The app is signed ad-hoc, not with an Apple Developer ID, and is not notarized, so
+macOS refuses to open a downloaded copy until its quarantine attribute is removed, once:
+
+```sh
+xattr -dr com.apple.quarantine "/Applications/Nouride Home.app"
+```
+
+The cask (in [nouverse/homebrew-tap](https://github.com/nouverse/homebrew-tap)) does that itself after installing.
+
+### Releasing
+
+The same `Release` workflow as the APK's (see Android, Releasing) builds the Mac app on GitHub's Apple Silicon runner
+from the pinned toolchain, signs it ad-hoc and attaches `nouride-home-X.Y.Z.dmg` and its sha256
+(`scripts/package-mac.sh`), adds the Mac lines to the release notes, then sets the cask in nouverse/homebrew-tap to
+that `.dmg` (pushed with a deploy key of that repository, the `HOMEBREW_TAP_DEPLOY_KEY` secret). A dry run keeps the
+`.dmg` as the run's artifact and only shows the cask's change. Signing with a Developer ID and notarizing are not built:
+the job stops if the `MACOS_DEVELOPER_ID_P12_B64` or `MACOS_NOTARY_API_KEY_P8_B64` secret is set, so that path is
+written before either is added.
 
 ### Building
 
