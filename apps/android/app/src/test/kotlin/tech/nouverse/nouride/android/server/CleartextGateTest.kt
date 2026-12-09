@@ -28,7 +28,7 @@ class CleartextGateTest {
   @Test
   fun `every connection the app opens is to this phone, checked by the gate, or https by its own rule`() {
     val opening = sources.walk().filter { it.extension == "kt" && "openConnection()" in it.readText() }.map { it.name }.toSet()
-    val gated = setOf("HealthPoller.kt", "DashboardDownloads.kt")
+    val gated = setOf("HealthPoller.kt", "DashboardDownloads.kt", "PdfActivity.kt")
     // Nouride.ORIGIN or the loopback's sign-in only; and `UpdateFeed`, which takes https and 127.0.0.1 alone.
     val loopbackOrHttps = setOf("NourideUpdates.kt", "LocalDevice.kt", "CallbackCatcher.kt", "Updates.kt")
     assertEquals(gated + loopbackOrHttps, opening)

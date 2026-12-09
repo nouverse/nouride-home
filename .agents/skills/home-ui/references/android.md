@@ -131,7 +131,12 @@ Under the main state, only what a person acts on:
   (`signin/DeviceSignIn.kt`, `spec/device-sign-in.md`). No password is ever shown; a person who wants the dashboard
   elsewhere sets their own in the dashboard. A file the
   dashboard downloads goes to the phone's Downloads under its own name (`ui/DashboardDownloads.kt`,
-  `spec/downloads.md`), with a short line when it is there, did not download, or does not fit.
+  `spec/downloads.md`), with a short line when it is there, did not download, or does not fit. A PDF is not kept
+  but read: opened or downloaded, it is shown on a screen of its own (`ui/PdfActivity.kt`, `spec/file-opened.md`),
+  as Versions is, with its back and the file's name at the top, then Share and Save to Downloads; its pages one under
+  another, two fingers or a double tap to zoom, a remote's arrows to scroll. Back, the bar's or the phone's, returns
+  to the dashboard where it was. What went wrong is said in the middle of that screen, never over it: the file did
+  not arrive (Try again), or it cannot be drawn (it can still be saved or shared).
 - **A new version of Nouride** (`ui/NourideUpdateCard.kt`, `update/NourideNotice.kt`): while this phone's Nouride
   answers and its update route says a newer one can go in, a small card at the top, "A new Nouride is ready", the
   version and that the agents, chats and settings stay as they are, and Update, which opens Versions and updates and

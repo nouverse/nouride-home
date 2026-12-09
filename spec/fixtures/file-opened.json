@@ -1,0 +1,222 @@
+{
+  "about": "Which file the dashboard hands its window an app shows itself, and which it keeps. See spec/file-opened.md. `url` and `origin` are spec/downloads.md's (which says whether the file is the window's own Nouride's at all); `type` is the content type it was handed over with, null when it had none; `name` is spec/downloads.md's name for it. Read by the Android suite: the desktop has no code here, its WebKit draws a PDF itself.",
+  "how": [
+    {
+      "url": "https://nouride.example.com/api/control/system/files/download?path=report.pdf",
+      "origin": "https://nouride.example.com",
+      "type": "application/pdf",
+      "name": "report.pdf",
+      "expect": "view"
+    },
+    {
+      "url": "https://nouride.example.com/files/report",
+      "origin": "https://nouride.example.com",
+      "type": "application/pdf",
+      "name": "report",
+      "expect": "view"
+    },
+    {
+      "url": "https://nouride.example.com/files/report.pdf",
+      "origin": "https://nouride.example.com",
+      "type": "Application/PDF",
+      "name": "report.pdf",
+      "expect": "view"
+    },
+    {
+      "url": "https://nouride.example.com/files/report.pdf",
+      "origin": "https://nouride.example.com",
+      "type": "application/pdf; charset=binary",
+      "name": "report.pdf",
+      "expect": "view"
+    },
+    {
+      "url": "https://nouride.example.com/files/report.pdf",
+      "origin": "https://nouride.example.com",
+      "type": " application/pdf ;name=report.pdf",
+      "name": "report.pdf",
+      "expect": "view"
+    },
+    {
+      "url": "https://nouride.example.com/files/report.pdf",
+      "origin": "https://nouride.example.com",
+      "type": "application/octet-stream",
+      "name": "report.pdf",
+      "expect": "view"
+    },
+    {
+      "url": "https://nouride.example.com/files/REPORT.PDF",
+      "origin": "https://nouride.example.com",
+      "type": "application/octet-stream",
+      "name": "REPORT.PDF",
+      "expect": "view"
+    },
+    {
+      "url": "https://nouride.example.com/files/report.pdf",
+      "origin": "https://nouride.example.com",
+      "type": "binary/octet-stream",
+      "name": "report.pdf",
+      "expect": "view"
+    },
+    {
+      "url": "https://nouride.example.com/files/report.pdf",
+      "origin": "https://nouride.example.com",
+      "type": "application/force-download",
+      "name": "report.pdf",
+      "expect": "view"
+    },
+    {
+      "url": "https://nouride.example.com/files/report.pdf",
+      "origin": "https://nouride.example.com",
+      "type": "application/x-download",
+      "name": "report.pdf",
+      "expect": "view"
+    },
+    {
+      "url": "https://nouride.example.com/files/report.pdf",
+      "origin": "https://nouride.example.com",
+      "type": null,
+      "name": "report.pdf",
+      "expect": "view"
+    },
+    {
+      "url": "https://nouride.example.com/files/report.pdf",
+      "origin": "https://nouride.example.com",
+      "type": "",
+      "name": "report.pdf",
+      "expect": "view"
+    },
+    {
+      "url": "http://192.168.0.20:18254/files/report.pdf",
+      "origin": "http://192.168.0.20:18254",
+      "type": "application/pdf",
+      "name": "report.pdf",
+      "expect": "view"
+    },
+    {
+      "url": "blob:https://nouride.example.com/3f2a9c1e",
+      "origin": "https://nouride.example.com",
+      "type": "application/pdf",
+      "name": "download",
+      "expect": "view"
+    },
+    {
+      "url": "blob:https://nouride.example.com/3f2a9c1e",
+      "origin": "https://nouride.example.com",
+      "type": "",
+      "name": "report.pdf",
+      "expect": "view"
+    },
+    {
+      "url": "https://nouride.example.com/files/report.pdf",
+      "origin": "https://nouride.example.com",
+      "type": "text/html",
+      "name": "report.pdf",
+      "expect": "save"
+    },
+    {
+      "url": "https://nouride.example.com/files/report.pdf",
+      "origin": "https://nouride.example.com",
+      "type": "text/plain; charset=utf-8",
+      "name": "report.pdf",
+      "expect": "save"
+    },
+    {
+      "url": "https://nouride.example.com/files/files.zip",
+      "origin": "https://nouride.example.com",
+      "type": "application/zip",
+      "name": "files.zip",
+      "expect": "save"
+    },
+    {
+      "url": "https://nouride.example.com/files/notes.md",
+      "origin": "https://nouride.example.com",
+      "type": null,
+      "name": "notes.md",
+      "expect": "save"
+    },
+    {
+      "url": "https://nouride.example.com/files/photo.png",
+      "origin": "https://nouride.example.com",
+      "type": "image/png",
+      "name": "photo.png",
+      "expect": "save"
+    },
+    {
+      "url": "https://nouride.example.com/files/report.pdf.zip",
+      "origin": "https://nouride.example.com",
+      "type": "application/octet-stream",
+      "name": "report.pdf.zip",
+      "expect": "save"
+    },
+    {
+      "url": "https://nouride.example.com/files/pdf",
+      "origin": "https://nouride.example.com",
+      "type": null,
+      "name": "pdf",
+      "expect": "save"
+    },
+    {
+      "url": "https://nouride.example.com/files/reportpdf",
+      "origin": "https://nouride.example.com",
+      "type": "application/octet-stream",
+      "name": "reportpdf",
+      "expect": "save"
+    },
+    {
+      "url": "https://nouride.example.com/files/x",
+      "origin": "https://nouride.example.com",
+      "type": "application/octet-stream",
+      "name": ".pdf",
+      "expect": "save"
+    },
+    {
+      "url": "blob:https://nouride.example.com/3f2a9c1e",
+      "origin": "https://nouride.example.com",
+      "type": "application/zip",
+      "name": "nouride-files.zip",
+      "expect": "save"
+    },
+    {
+      "url": "https://example.org/report.pdf",
+      "origin": "https://nouride.example.com",
+      "type": "application/pdf",
+      "name": "report.pdf",
+      "expect": "outside"
+    },
+    {
+      "url": "https://nouride.example.com:8443/report.pdf",
+      "origin": "https://nouride.example.com",
+      "type": "application/pdf",
+      "name": "report.pdf",
+      "expect": "outside"
+    },
+    {
+      "url": "http://nouride.example.com/report.pdf",
+      "origin": "https://nouride.example.com",
+      "type": "application/pdf",
+      "name": "report.pdf",
+      "expect": "outside"
+    },
+    {
+      "url": "blob:https://example.org/3f2a9c1e",
+      "origin": "https://nouride.example.com",
+      "type": "application/pdf",
+      "name": "report.pdf",
+      "expect": "refused"
+    },
+    {
+      "url": "data:application/pdf;base64,JVBERi0=",
+      "origin": "https://nouride.example.com",
+      "type": "application/pdf",
+      "name": "report.pdf",
+      "expect": "refused"
+    },
+    {
+      "url": "file:///sdcard/report.pdf",
+      "origin": "https://nouride.example.com",
+      "type": "application/pdf",
+      "name": "report.pdf",
+      "expect": "refused"
+    }
+  ]
+}

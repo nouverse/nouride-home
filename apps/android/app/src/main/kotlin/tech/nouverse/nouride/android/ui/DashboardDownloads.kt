@@ -10,6 +10,8 @@ import android.widget.Toast
 import tech.nouverse.nouride.android.R
 import tech.nouverse.nouride.android.download.Downloads
 import tech.nouverse.nouride.android.download.DownloadsFolder
+import tech.nouverse.nouride.android.download.FileOpened
+import tech.nouverse.nouride.android.download.OpenedFiles
 import tech.nouverse.nouride.android.server.RemoteHost
 import java.io.File
 import java.io.IOException
@@ -27,6 +29,10 @@ import kotlin.concurrent.thread
  * the page and handed over in pieces (`Bridge`). A download that reaches the WebView another way (a page the server
  * answers with `attachment`) comes through `setDownloadListener` and goes the same two ways. Only Nouride's own
  * (`Downloads.source`): another machine's address goes to the browser, so the session never leaves for it.
+ *
+ * A PDF is not kept but shown (`FileOpened`, `spec/file-opened.md`): the WebView draws none, so one the dashboard
+ * opens arrives here as a download too, and is handed to the app's own screen for it (`PdfActivity`), which has Save
+ * to Downloads in its bar.
  */
 internal class DashboardDownloads(
   private val activity: Activity,
@@ -44,7 +50,8 @@ internal class DashboardDownloads(
   /** A download waiting for Android's storage permission (before Android 10 only). */
   private var waiting: (() -> Unit)? = null
 
-  private class Incoming(val name: String, val file: File)
+  /** [view]: it is a PDF, shown on the app's own screen once it is whole, not saved. */
+  private class Incoming(val name: String, val file: File, val view: Boolean)
 
   /** The WebView's, read here: a WebView may only be asked on the main thread, and a download runs on its own. */
   private lateinit var userAgent: String
@@ -53,7 +60,7 @@ internal class DashboardDownloads(
   fun attach() {
     userAgent = web.settings.userAgentString
     web.addJavascriptInterface(Bridge(), BRIDGE)
-    web.setDownloadListener { url, _, disposition, _, _ -> fromListener(url, disposition) }
+    web.setDownloadListener { url, _, disposition, type, _ -> fromListener(url, disposition, type) }
   }
 
   /** On every page of the dashboard, as soon as it is there. */
@@ -68,25 +75,40 @@ internal class DashboardDownloads(
     if (granted) next?.invoke() else say(R.string.download_needs_permission)
   }
 
-  private fun fromListener(url: String, disposition: String?) {
-    when (Downloads.source(url, origin())) {
-      Downloads.Source.SAVE ->
-        if (url.startsWith("blob:", ignoreCase = true)) {
-          web.evaluateJavascript("window.__nourideHomeDownloads && window.__nourideHomeDownloads(${quoted(url)}, \"\")", null)
-        } else {
-          fetch(url, null, disposition)
-        }
-      Downloads.Source.OUTSIDE -> openOutside(url)
-      Downloads.Source.REFUSED -> Unit
+  /**
+   * A file the WebView will not show itself, handed to its download listener: a page the server answers with
+   * `attachment`, and a PDF the dashboard opens, as a WebView draws none. Also called for the hidden WebView a new
+   * tab opens in (`DashboardActivity.NewWindows`), which has no listener of its own.
+   */
+  fun fromListener(url: String, disposition: String?, type: String?) {
+    val blob = url.startsWith("blob:", ignoreCase = true)
+    when (FileOpened.how(Downloads.source(url, origin()), type, Downloads.name(null, disposition, url))) {
+      // A blob is read in the page, which knows its type: whether it is shown is decided as it is handed over.
+      FileOpened.How.VIEW, FileOpened.How.SAVE -> when {
+        blob -> web.evaluateJavascript("window.__nourideHomeDownloads && window.__nourideHomeDownloads(${quoted(url)}, \"\")", null)
+        FileOpened.pdf(type, Downloads.name(null, disposition, url)) -> view(url, null, disposition)
+        else -> fetch(url, null, disposition)
+      }
+      FileOpened.How.OUTSIDE -> openOutside(url)
+      FileOpened.How.REFUSED -> Unit
     }
   }
 
-  /** A file on Nouride, fetched with the dashboard's session and streamed into Downloads. */
+  /** A PDF of this Nouride: read on the app's own screen, which fetches it itself (`PdfActivity`). */
+  private fun view(url: String, given: String?, disposition: String?) = activity.runOnUiThread {
+    if (!activity.isDestroyed) activity.startActivity(PdfActivity.fetching(activity, url, given, disposition, userAgent))
+  }
+
+  /**
+   * A file on Nouride, fetched with the dashboard's session and streamed into Downloads; a PDF is shown instead
+   * (`FileOpened`), by its name when the page's link gave no type.
+   */
   private fun fetch(url: String, given: String?, disposition: String?) {
-    when (Downloads.source(url, origin())) {
-      Downloads.Source.SAVE -> Unit
-      Downloads.Source.OUTSIDE -> return activity.runOnUiThread { openOutside(url) }
-      Downloads.Source.REFUSED -> return
+    when (FileOpened.how(Downloads.source(url, origin()), null, Downloads.name(given, disposition, url))) {
+      FileOpened.How.SAVE -> Unit
+      FileOpened.How.VIEW -> return view(url, given, disposition)
+      FileOpened.How.OUTSIDE -> return activity.runOnUiThread { openOutside(url) }
+      FileOpened.How.REFUSED -> return
     }
     askFirst {
       val shown = Downloads.name(given, disposition, url)
@@ -147,19 +169,22 @@ internal class DashboardDownloads(
     @JavascriptInterface
     fun fetch(url: String, name: String) = this@DashboardDownloads.fetch(url, name, null)
 
-    /** A blob of [size] bytes is coming: its id, or "" when it is not taken. */
+    /** A blob of [size] bytes and of [type] is coming: its id, or "" when it is not taken. */
     @JavascriptInterface
-    fun begin(url: String, given: String, size: Double): String {
-      if (Downloads.source(url, origin()) != Downloads.Source.SAVE) return ""
+    fun begin(url: String, given: String, size: Double, type: String): String {
       val name = Downloads.name(given, null, url)
+      val how = FileOpened.how(Downloads.source(url, origin()), type, name)
+      if (how != FileOpened.How.SAVE && how != FileOpened.How.VIEW) return ""
       if (!folder.fits(size.toLong())) {
         say(R.string.download_no_room, name)
         return ""
       }
       val id = UUID.randomUUID().toString()
-      val dir = File(activity.cacheDir, "downloads").apply { mkdirs() }
-      incoming[id] = Incoming(name, File(dir, id).apply { delete() })
-      say(R.string.download_started, name)
+      val view = how == FileOpened.How.VIEW
+      // A file to show is written where its screen keeps it, under its own name; one to save, beside the others.
+      val file = if (view) OpenedFiles.place(activity.cacheDir, id, name) else File(File(activity.cacheDir, "downloads").apply { mkdirs() }, id)
+      incoming[id] = Incoming(name, file.apply { delete() }, view)
+      if (!view) say(R.string.download_started, name)
       return id
     }
 
@@ -178,6 +203,11 @@ internal class DashboardDownloads(
     @JavascriptInterface
     fun end(id: String) {
       val each = incoming.remove(id) ?: return
+      if (each.view) {
+        return activity.runOnUiThread {
+          if (activity.isDestroyed) OpenedFiles.remove(activity.cacheDir, each.file) else activity.startActivity(PdfActivity.showing(activity, each.file))
+        }
+      }
       askFirst {
         thread(name = "dashboard-download") {
           val saved = try {
