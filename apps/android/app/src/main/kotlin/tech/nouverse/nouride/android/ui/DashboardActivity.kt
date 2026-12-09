@@ -298,6 +298,11 @@ class DashboardActivity : Activity() {
           v.destroy()
         }
       }
+      // A file opened in a new tab (a PDF): the hidden WebView cannot show it either, and has no screen to say so.
+      popup.setDownloadListener { url, _, disposition, type, _ ->
+        downloads.fromListener(url, disposition, type)
+        popup.destroy()
+      }
       (resultMsg.obj as WebView.WebViewTransport).webView = popup
       resultMsg.sendToTarget()
       return true

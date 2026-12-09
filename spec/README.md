@@ -13,6 +13,7 @@ here is checked against both apps on the next test run.
 | [link-policy.md](link-policy.md) | `fixtures/link-policy.json` | `ui/LinkPolicy.kt` | `crates/link-policy` |
 | [update-feed.md](update-feed.md) | `fixtures/versions.json` | `update/UpdateFeed.kt` | `crates/shared/src/version.rs` |
 | [downloads.md](downloads.md) | `fixtures/downloads.json` | `download/Downloads.kt` | `crates/downloads` |
+| [file-opened.md](file-opened.md) | `fixtures/file-opened.json` | `download/FileOpened.kt` | none: WebKit draws a PDF itself (the page says how the apps differ) |
 | [device-sign-in.md](device-sign-in.md) | `fixtures/device-sign-in.json` | `signin/DeviceSignIn.kt` | `crates/daemon/src/device_sign_in.rs` |
 | [remote-state.md](remote-state.md) | `fixtures/remote-state.json` | `ui/StatusLook.kt` | `crates/looks/src/status.rs` |
 | [layout.md](layout.md) | `fixtures/layout.json` | `ui/Sections.kt` | `apps/desktop/src/commons/lib/sections.ts` (its test, `apps/desktop/tests/layout.test.ts`, as the screens are TypeScript) |

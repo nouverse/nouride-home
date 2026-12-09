@@ -86,6 +86,13 @@
   <string name="download_saved">%1$s is in Downloads.</string>
   <string name="download_failed">%1$s didn\'t download. Try again.</string>
   <string name="download_no_room">There isn\'t enough room on this phone for %1$s. Free some space, then try again.</string>
+  <string name="pdf_opening">Opening %1$s…</string>
+  <string name="pdf_failed_title">%1$s didn\'t open</string>
+  <string name="pdf_failed_body">Check that Nouride is running, then try again.</string>
+  <string name="pdf_not_drawn_title">This file can\'t be shown here</string>
+  <string name="pdf_not_drawn_body">Save it to Downloads, or share it to open it in another app.</string>
+  <string name="pdf_save">Save to Downloads</string>
+  <string name="pdf_fallback_name">this file</string>
   <string name="download_needs_permission">Nouride Home can\'t save files in Downloads without your permission. Try again and allow it.</string>
   <string name="dashboard_unreachable_body">It may still be starting, or the Nouride server is stopped. Check Home, then try again.</string>
 

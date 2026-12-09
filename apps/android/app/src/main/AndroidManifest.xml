@@ -72,6 +72,20 @@
       android:exported="false"
       android:windowSoftInputMode="stateVisible|adjustResize" />
 
+    <!-- A PDF of the dashboard's, read in the app (spec/file-opened.md). Turning the phone lays its pages out again
+         with no new screen, so the document stays open. -->
+    <activity
+      android:name=".ui.PdfActivity"
+      android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+      android:exported="false" />
+
+    <!-- The file on that screen, for Share: read only, to the app the share went to and no other. -->
+    <provider
+      android:name=".download.OpenedFileProvider"
+      android:authorities="${applicationId}.opened"
+      android:exported="false"
+      android:grantUriPermissions="true" />
+
     <service
       android:name=".server.ServerService"
       android:exported="false"

@@ -33,7 +33,7 @@
   function readBlob(url, name) {
     var blob = blobs.get(url);
     if (!blob) return app.unread(name);
-    var id = app.begin(url, name, blob.size);
+    var id = app.begin(url, name, blob.size, blob.type || "");
     if (!id) return;
     var offset = 0;
     var next = function () {
