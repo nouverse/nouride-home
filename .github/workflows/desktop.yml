@@ -1,6 +1,7 @@
 # The desktop app's logic and screens on Linux, on a change that can affect them: the crates (with the behaviour both
 # apps share in spec/, which their tests read), the app, its packages, the workspaces' manifests and locks, or VERSION.
-# Building the Tauri binary itself needs macOS (or Linux's WebKitGTK) and is checked on a Mac, not here.
+# The Tauri binary itself needs macOS (WebKit, AppKit): the `binary` job type-checks it there, the release and the Dev
+# build, without bundling an app. What it does on screen is still checked on a Mac.
 name: Desktop
 
 on:
@@ -70,3 +71,39 @@ jobs:
           cd apps/desktop
           bun test
           bun run build
+
+  binary:
+    # Apple silicon, GitHub's own runner: the binary's macOS code compiles nowhere else.
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Rust
+        # rust-toolchain.toml's channel, installed by rustup on its first use.
+        run: rustup show active-toolchain || rustup toolchain install
+
+      - name: Cargo cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: mac-check-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+
+      - name: Screens
+        # Tauri reads the built screens as it compiles (frontendDist).
+        run: |
+          bun install --frozen-lockfile
+          cd apps/desktop
+          bun run build
+
+      - name: Check
+        run: |
+          cargo check --locked -p nouride-home
+          cargo check --locked -p nouride-home --features dev
