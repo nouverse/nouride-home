@@ -127,7 +127,7 @@ fn menus(handle: &AppHandle) -> serde_json::Value {
   fn item(kind: &MenuItemKind<tauri::Wry>) -> serde_json::Value {
     match kind {
       MenuItemKind::Submenu(s) => json!({ "menu": s.text().unwrap_or_default(), "items": s.items().unwrap_or_default().iter().map(item).collect::<Vec<_>>() }),
-      MenuItemKind::MenuItem(i) => json!({ "id": i.id().0, "words": i.text().unwrap_or_default() }),
+      MenuItemKind::MenuItem(i) => json!({ "id": i.id().0, "words": i.text().unwrap_or_default(), "enabled": i.is_enabled().unwrap_or(false) }),
       MenuItemKind::Predefined(p) => json!(p.text().unwrap_or_default()),
       MenuItemKind::Check(c) => json!(c.text().unwrap_or_default()),
       MenuItemKind::Icon(i) => json!(i.text().unwrap_or_default()),
@@ -162,6 +162,7 @@ fn dump(handle: &AppHandle, app: &App) -> serde_json::Value {
   let state = json!({
     "snapshot": app.snapshot(),
     "tray": tray_items,
+    "ways": { "back": crate::app_menu::offered(handle).back, "forward": crate::app_menu::offered(handle).forward },
     "windows": { "main": window(windows::main::LABEL), "dashboard": window(windows::dashboard::LABEL) },
     "question": question,
     "alert": alert,

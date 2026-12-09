@@ -233,6 +233,13 @@ without one (`apps/desktop/src-tauri/src/app_menu.rs`): Settings… (⌘,) under
 and the app's name at the end of the Window menu opens Home. The app's menu ends with Quit Nouride (⌘Q), the menu
 bar's, in place of the system's own Quit, which would end the app with no question.
 
+The View menu starts with **Back** (⌘[) and **Forward** (⌘]), the dashboard's window's, as a browser has them. Each is
+greyed while it can do nothing (`link_policy::ways`): both while another window is in front; Forward until a Back left
+a page ahead. Back is the dashboard's own Back: a page back, and at the first page "Go back to Nouride Home?". A
+mouse's two side buttons press the same two over the dashboard's window (`mouse.rs`), and the two-finger swipe pages
+back and forward as it does in Safari (`spec/link-policy.md`). So anything the dashboard shows in its window, a file's
+preview included, has a way back that does not depend on the page drawing one (the owner, 2026-12-09).
+
 ## The dashboard's window
 
 Opened by Open Nouride (in the menu bar or on Home): the dashboard, signed in, at 1200 × 800, titled "Nouride". Links outside Nouride open in the
@@ -247,7 +254,8 @@ running and your agents keep answering. Press Open Nouride on Home to come back.
 (`looks::leave`, the phone's words). Go back closes the window (hiding it for ten minutes, as its close button does,
 which asks nothing) and brings Nouride Home forward, made again if it was closed; Stay changes nothing. Over the cat it closes
 with no question. The Back in the dashboard's header, drawn when the window is narrow, goes back a page, and asks the
-same question at the first page (`spec/link-policy.md`). A file the dashboard downloads goes to the person's Downloads under its own name, a second
+same question at the first page (`spec/link-policy.md`); the View menu's Back, ⌘[ and a mouse's side button are the
+same Back at any width, with Forward beside it. A file the dashboard downloads goes to the person's Downloads under its own name, a second
 copy numbered (`spec/downloads.md`), and a short line at the foot of the page says "Downloading report.pdf.", then
 "report.pdf is in Downloads." or that it did not download (`downloads::LINE_SCRIPT`): the window has no list of
 downloads as a browser does.

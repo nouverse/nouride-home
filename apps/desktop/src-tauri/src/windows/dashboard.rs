@@ -1,6 +1,8 @@
 //! The dashboard in a window of the app: always signed in on this computer's own Nouride, with the app's device token
 //! (`daemon::device_sign_in`), on opening and whenever the dashboard reaches its sign-in page; its own login elsewhere; its user agent marked so the dashboard draws its two ways out of a page; `link_policy` deciding what stays,
 //! what the header's Back does and that "Back to Nouride Home" asks first, in a sheet on this window;
+//! Back and Forward from the View menu, their shortcuts and a mouse's side buttons, by the same rules, and the
+//! two-finger swipe, which is WebKit's own;
 //! a file it downloads kept in Downloads as `downloads` says, with a line at the foot of the page. Closed, it is hidden
 //! and kept for `looks::window::DASHBOARD_KEPT_MS`, then destroyed.
 
@@ -11,7 +13,7 @@ use std::time::Duration;
 
 use daemon::device_sign_in::{self, Outcome};
 use downloads::{Part, Pending, Source, LINE_SCRIPT};
-use link_policy::{Back, Link, NewWindow, NEW_TABS_SCRIPT, USER_AGENT_MARK};
+use link_policy::{Back, Link, NewWindow, Ways, NEW_TABS_SCRIPT, USER_AGENT_MARK};
 use looks::window::{Kept, DASHBOARD_KEPT_MS};
 use shared::{Reply, Where};
 use tauri::webview::{Cookie, DownloadEvent, NewWindowResponse};
@@ -36,6 +38,18 @@ static SHOW_SIGN_IN: AtomicBool = AtomicBool::new(false);
 
 /// The window's closes, so a hidden dashboard is destroyed only when nothing showed it since (`looks::window::Kept`).
 static KEPT: Mutex<Kept> = Mutex::new(Kept::new());
+
+/// When the app last asked for one of its own pages in this window (`link_policy::own_page_loads`).
+static OWN_ASKED: Mutex<Option<u64>> = Mutex::new(None);
+
+/// One thread follows what Back and Forward can do while the window lives (`follow_ways`).
+static FOLLOWING: AtomicBool = AtomicBool::new(false);
+
+/// The app is about to load one of its own pages in this window: the cat while it opens, or the cat that says Nouride
+/// is not answering.
+fn asks_own_page() {
+  *OWN_ASKED.lock().unwrap_or_else(|e| e.into_inner()) = Some(applog::now_ms());
+}
 
 /// WebKit's own user agent on a Mac, with the app's mark: the dashboard reads `NourideHome/`.
 fn user_agent() -> String {
@@ -102,6 +116,7 @@ pub fn open(handle: &AppHandle, app: &Arc<App>) {
   };
   windows::apply_appearance(handle, app.appearance());
   if !reachable {
+    asks_own_page();
     let _ = window.navigate(Url::parse("tauri://localhost/index.html#/unreachable").expect("a fixed URL"));
   } else {
     if !remote && app.ours() {
@@ -145,6 +160,7 @@ fn build(handle: &AppHandle, app: &Arc<App>) -> tauri::Result<WebviewWindow> {
   // Each download's file, from its request to its end: on macOS the end does not say where the file went.
   let pending: Arc<Mutex<Pending>> = Arc::default();
   let (close_handle, close_app) = (handle.clone(), app.clone());
+  asks_own_page();
   let window = WebviewWindowBuilder::new(handle, LABEL, WebviewUrl::App("index.html#/opening".into()))
     .title(crate::words::t("dashboard_title"))
     .inner_size(1200.0, 800.0)
@@ -157,8 +173,18 @@ fn build(handle: &AppHandle, app: &Arc<App>) -> tauri::Result<WebviewWindow> {
     // The dashboard reaches its sign-in page inside the page, which this handler never sees: the script makes it a load.
     .initialization_script(&device_sign_in::watch_script(&app.build.origin()))
     .on_navigation(move |url| {
-      if own_page(url) || url.as_str() == "about:blank" {
+      if url.as_str() == "about:blank" {
         return true;
+      }
+      // The app's own page: let in when the app just asked for it, refused when the swipe walked the history back
+      // onto it, which would leave the cat that says "Opening" on screen with nothing left to open.
+      if own_page(url) {
+        let asked = *OWN_ASKED.lock().unwrap_or_else(|e| e.into_inner());
+        let loads = link_policy::own_page_loads(asked, applog::now_ms());
+        if !loads {
+          applog::write(&nav_app.layout.app_log(), "the history walked back onto the app's own page: refused");
+        }
+        return loads;
       }
       if local(&nav_app) && device_sign_in::sign_in_page(url.as_str(), &nav_app.build.origin()) {
         return sign_in_again(&nav_handle, &nav_app, url);
@@ -235,14 +261,86 @@ fn build(handle: &AppHandle, app: &Arc<App>) -> tauri::Result<WebviewWindow> {
       _ => true,
     })
     .build()?;
+  let _ = window.with_webview(|webview| history::allow_swipe(&webview));
   // Its close button, "Back to Nouride Home"'s Go back and the e2e hook all close it: it is hidden instead, and kept.
-  window.on_window_event(move |event| {
-    if let WindowEvent::CloseRequested { api, .. } = event {
+  window.on_window_event(move |event| match event {
+    WindowEvent::CloseRequested { api, .. } => {
       api.prevent_close();
       hide_kept(&close_handle, &close_app);
     }
+    // The View menu's Back and Forward are this window's: offered as it comes forward, greyed as it goes.
+    WindowEvent::Focused(_) => crate::app_menu::refresh(&close_handle),
+    _ => {}
   });
+  follow_ways(handle);
   Ok(window)
+}
+
+/// Whether the dashboard itself is on screen in the window, not the cat or the page that says it is opening, which
+/// are the app's own pages there.
+fn dashboard_shown(window: &WebviewWindow) -> bool {
+  window.url().is_ok_and(|url| !own_page(&url) && url.as_str() != "about:blank")
+}
+
+/// What Back and Forward can do now (`link_policy::ways`), handed to `then` on the main thread, where the window's
+/// history is read. Neither with no window, or with another one in front.
+pub fn ways(handle: &AppHandle, app: &Arc<App>, then: impl FnOnce(Ways) + Send + 'static) {
+  let Some(window) = handle.get_webview_window(LABEL) else { return then(Ways::default()) };
+  let in_front = window.is_visible().unwrap_or(false) && window.is_focused().unwrap_or(false);
+  if !in_front {
+    return then(Ways::default());
+  }
+  let shown = dashboard_shown(&window);
+  let app = app.clone();
+  let _ = window.with_webview(move |webview| {
+    let (pages, current) = history::read(&webview);
+    let pages: Vec<&str> = pages.iter().map(String::as_str).collect();
+    then(link_policy::ways(true, &pages, current, shown, &app.dashboard().1));
+  });
+}
+
+/// The dashboard moves between its pages by itself (its router), which no handler here hears, and the swipe pages
+/// back with no word to the app: so while the window lives, what Back and Forward can do is read again every second
+/// and the View menu follows it. Reading the history is a call into WebKit on the main thread, nothing more.
+fn follow_ways(handle: &AppHandle) {
+  if FOLLOWING.swap(true, Ordering::SeqCst) {
+    return;
+  }
+  let h = handle.clone();
+  std::thread::spawn(move || {
+    loop {
+      std::thread::sleep(Duration::from_secs(1));
+      crate::app_menu::refresh(&h);
+      if h.get_webview_window(LABEL).is_none() {
+        break;
+      }
+    }
+    FOLLOWING.store(false, Ordering::SeqCst);
+  });
+}
+
+/// Back, from the View menu, its shortcut or a mouse's side button: the header's Back (`link_policy::back`), a page
+/// back, and at the first page the question before the dashboard closes.
+pub fn back(handle: &AppHandle, app: &Arc<App>) {
+  way_out(handle, app, link_policy::back);
+}
+
+/// Forward, from the View menu, its shortcut or a mouse's side button: a page forward when there is one of Nouride's
+/// to go to (`link_policy::forward_inside`), nothing otherwise.
+pub fn forward(handle: &AppHandle, app: &Arc<App>) {
+  let (h, app) = (handle.clone(), app.clone());
+  std::thread::spawn(move || {
+    let Some(window) = h.get_webview_window(LABEL) else { return };
+    let shown = dashboard_shown(&window);
+    let _ = window.with_webview(move |webview| {
+      let (pages, current) = history::read(&webview);
+      let pages: Vec<&str> = pages.iter().map(String::as_str).collect();
+      if shown && link_policy::forward_inside(&pages, current, &app.dashboard().1) {
+        history::go_forward(&webview);
+      }
+    });
+    crate::app_menu::refresh(&h);
+  });
 }
 
 /// The dashboard closed: hidden, as it is, and destroyed once `DASHBOARD_KEPT_MS` passed with nothing showing it again.
@@ -283,11 +381,11 @@ fn kept_ms(app: &App) -> u64 {
 /// `link_policy`'s for it, asked with the window's own history, and what it answers is done here. Never inside the
 /// navigation's own call, which is still deciding the link.
 fn way_out(handle: &AppHandle, app: &Arc<App>, rule: fn(&[&str], usize, bool, &str) -> Back) {
-  let (h, app) = (handle.clone(), app.clone());
+  let (h, app, handle_for_menu) = (handle.clone(), app.clone(), handle.clone());
   std::thread::spawn(move || {
     let Some(window) = h.get_webview_window(LABEL) else { return };
     // The cat, or still opening, is the app's own page in this window: nothing of the dashboard is on screen.
-    let shown = window.url().is_ok_and(|url| !own_page(&url) && url.as_str() != "about:blank");
+    let shown = dashboard_shown(&window);
     let w = window.clone();
     let _ = window.with_webview(move |webview| {
       let (pages, current) = history::read(&webview);
@@ -298,6 +396,7 @@ fn way_out(handle: &AppHandle, app: &Arc<App>, rule: fn(&[&str], usize, bool, &s
         Back::Leave => leave(&h),
       }
     });
+    crate::app_menu::refresh(&handle_for_menu);
   });
 }
 

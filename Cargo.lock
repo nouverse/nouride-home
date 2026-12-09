@@ -2470,6 +2470,7 @@ dependencies = [
 name = "nouride-home"
 version = "0.2.3"
 dependencies = [
+ "block2",
  "daemon",
  "dispatch2",
  "downloads",

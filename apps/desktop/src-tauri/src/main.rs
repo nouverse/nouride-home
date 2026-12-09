@@ -7,6 +7,7 @@ mod applog;
 mod commands;
 #[cfg(feature = "dev")]
 mod e2e;
+mod mouse;
 mod poller;
 mod questions;
 mod setup;
@@ -76,6 +77,7 @@ fn main() {
       tauri_app.manage(app.clone());
       windows::apply_appearance(&handle, app.appearance());
       tray::create(&handle, &app)?;
+      mouse::watch(&handle);
       poller::start(handle.clone(), app.clone());
       // The app opens as Open Nouride does, once it has looked at Nouride: no window is made from the config. Run by
       // its login item, it only starts Nouride and stays in the menu bar.
