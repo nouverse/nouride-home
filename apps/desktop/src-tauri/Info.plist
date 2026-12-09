@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Merged into the app's Info.plist by Tauri. macOS (App Transport Security) lets an app load plain HTTP from the
+     same network, a .local name and this computer with no key at all, and refuses the tailnet's range, 100.64.0.0/10,
+     with error -1022 before any connection: measured in experiments/2026-12-10-mac-plain-http. This opens that one
+     range and nothing else, so `http://` to the open internet stays refused by macOS as it is by the app's own rule
+     (spec/remote-address.md). Never NSAllowsArbitraryLoads here. -->
+<plist version="1.0">
+<dict>
+  <key>NSAppTransportSecurity</key>
+  <dict>
+    <key>NSExceptionDomains</key>
+    <dict>
+      <key>100.64.0.0/10</key>
+      <dict>
+        <key>NSExceptionAllowsInsecureHTTPLoads</key>
+        <true/>
+      </dict>
+    </dict>
+  </dict>
+</dict>
+</plist>

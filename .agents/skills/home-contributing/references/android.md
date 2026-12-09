@@ -46,8 +46,9 @@ Nouride listens on its default port, 18254 (`Nouride.PORT`), and the Router edit
 (`Nouride.GATEWAY_PORT`). The debug build moves both (below).
 
 8. `server/Place` is the person's answer to where Nouride lives: `PHONE`, or `REMOTE` at an address
-   (`server/RemoteHost`, which is pure and tested: what it takes and what it refuses, https only because the WebView may
-   not speak cleartext to anything but the loopback). It is unset until the first screen is answered (a phone with Nouride on disk counts as
+   (`server/RemoteHost`, which is pure and tested: what it takes and what it refuses: https anywhere, plain http at a
+   private address only, and `RemoteHost.opens` asked before every request since Android's own setting allows cleartext
+   to the whole app, `spec/remote-address.md`). It is unset until the first screen is answered (a phone with Nouride on disk counts as
    `PHONE` without asking: `Place.answer`), it is changed on More either way, and while it is
    `REMOTE` nothing of the phone's own server runs: `BootReceiver` and `UpdateReceiver` do not start it, Home, Connect,
    More and Versions show that computer instead, and `DashboardActivity` loads `RemoteHost.dashboard` with `LinkPolicy`

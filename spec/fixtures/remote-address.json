@@ -98,7 +98,85 @@
       }
     },
     {
-      "typed": "http://192.168.50.20:18254",
+      "typed": "http://203.0.113.20:18254",
+      "expect": {
+        "read": "plain_http"
+      }
+    },
+    {
+      "typed": "http://nouride.example.com/agents",
+      "expect": {
+        "read": "plain_http"
+      }
+    },
+    {
+      "typed": "http://box.tail1234.ts.net",
+      "expect": {
+        "read": "plain_http"
+      }
+    },
+    {
+      "typed": "http://172.15.0.1",
+      "expect": {
+        "read": "plain_http"
+      }
+    },
+    {
+      "typed": "http://172.32.0.1",
+      "expect": {
+        "read": "plain_http"
+      }
+    },
+    {
+      "typed": "http://100.63.255.255",
+      "expect": {
+        "read": "plain_http"
+      }
+    },
+    {
+      "typed": "http://100.128.0.1",
+      "expect": {
+        "read": "plain_http"
+      }
+    },
+    {
+      "typed": "http://192.169.0.1",
+      "expect": {
+        "read": "plain_http"
+      }
+    },
+    {
+      "typed": "http://11.0.0.1",
+      "expect": {
+        "read": "plain_http"
+      }
+    },
+    {
+      "typed": "http://[2001:db8::1]",
+      "expect": {
+        "read": "plain_http"
+      }
+    },
+    {
+      "typed": "http://[fec0::1]",
+      "expect": {
+        "read": "plain_http"
+      }
+    },
+    {
+      "typed": "http://nouride.local.example.com",
+      "expect": {
+        "read": "plain_http"
+      }
+    },
+    {
+      "typed": "http://local",
+      "expect": {
+        "read": "plain_http"
+      }
+    },
+    {
+      "typed": "http://notlocalhost",
       "expect": {
         "read": "plain_http"
       }
@@ -181,6 +259,302 @@
         "read": "address",
         "base": "https://nouride.example.com:65535"
       }
+    },
+    {
+      "typed": "http://192.168.0.20:18254",
+      "expect": {
+        "read": "address",
+        "base": "http://192.168.0.20:18254"
+      }
+    },
+    {
+      "typed": "HTTP://192.168.0.20:18254/",
+      "expect": {
+        "read": "address",
+        "base": "http://192.168.0.20:18254"
+      }
+    },
+    {
+      "typed": "192.168.0.20:18254",
+      "expect": {
+        "read": "address",
+        "base": "http://192.168.0.20:18254"
+      }
+    },
+    {
+      "typed": "192.168.0.20",
+      "expect": {
+        "read": "address",
+        "base": "http://192.168.0.20"
+      }
+    },
+    {
+      "typed": "192.168.0.20:18254/dashboard/",
+      "expect": {
+        "read": "address",
+        "base": "http://192.168.0.20:18254"
+      }
+    },
+    {
+      "typed": "http://10.0.0.5:18254",
+      "expect": {
+        "read": "address",
+        "base": "http://10.0.0.5:18254"
+      }
+    },
+    {
+      "typed": "10.255.255.255",
+      "expect": {
+        "read": "address",
+        "base": "http://10.255.255.255"
+      }
+    },
+    {
+      "typed": "http://172.16.0.1",
+      "expect": {
+        "read": "address",
+        "base": "http://172.16.0.1"
+      }
+    },
+    {
+      "typed": "172.31.255.255:18254",
+      "expect": {
+        "read": "address",
+        "base": "http://172.31.255.255:18254"
+      }
+    },
+    {
+      "typed": "http://100.64.0.1:18254",
+      "expect": {
+        "read": "address",
+        "base": "http://100.64.0.1:18254"
+      }
+    },
+    {
+      "typed": "100.127.255.255:18254",
+      "expect": {
+        "read": "address",
+        "base": "http://100.127.255.255:18254"
+      }
+    },
+    {
+      "typed": "http://127.0.0.1:18254",
+      "expect": {
+        "read": "address",
+        "base": "http://127.0.0.1:18254"
+      }
+    },
+    {
+      "typed": "http://localhost:18254",
+      "expect": {
+        "read": "address",
+        "base": "http://localhost:18254"
+      }
+    },
+    {
+      "typed": "LOCALHOST:18254",
+      "expect": {
+        "read": "address",
+        "base": "http://localhost:18254"
+      }
+    },
+    {
+      "typed": "http://nouride.local:18254",
+      "expect": {
+        "read": "address",
+        "base": "http://nouride.local:18254"
+      }
+    },
+    {
+      "typed": "Nouride.local",
+      "expect": {
+        "read": "address",
+        "base": "http://nouride.local"
+      }
+    },
+    {
+      "typed": "http://[::1]:18254",
+      "expect": {
+        "read": "address",
+        "base": "http://[::1]:18254"
+      }
+    },
+    {
+      "typed": "[::1]:18254",
+      "expect": {
+        "read": "address",
+        "base": "http://[::1]:18254"
+      }
+    },
+    {
+      "typed": "http://[fd12:3456:789a::1]:18254",
+      "expect": {
+        "read": "address",
+        "base": "http://[fd12:3456:789a::1]:18254"
+      }
+    },
+    {
+      "typed": "http://[FD12:3456:789A:0:0:0:0:1]",
+      "expect": {
+        "read": "address",
+        "base": "http://[fd12:3456:789a::1]"
+      }
+    },
+    {
+      "typed": "http://[fe80::1]:18254",
+      "expect": {
+        "read": "address",
+        "base": "http://[fe80::1]:18254"
+      }
+    },
+    {
+      "typed": "http://192.168.0.20:80",
+      "expect": {
+        "read": "address",
+        "base": "http://192.168.0.20"
+      }
+    },
+    {
+      "typed": "192.168.0.20:80",
+      "expect": {
+        "read": "address",
+        "base": "http://192.168.0.20"
+      }
+    },
+    {
+      "typed": "192.168.0.20:443",
+      "expect": {
+        "read": "address",
+        "base": "http://192.168.0.20:443"
+      }
+    },
+    {
+      "typed": "https://192.168.0.20:8443",
+      "expect": {
+        "read": "address",
+        "base": "https://192.168.0.20:8443"
+      }
+    },
+    {
+      "typed": "https://192.168.0.20:443",
+      "expect": {
+        "read": "address",
+        "base": "https://192.168.0.20"
+      }
+    },
+    {
+      "typed": "https://192.168.0.20:80",
+      "expect": {
+        "read": "address",
+        "base": "https://192.168.0.20:80"
+      }
+    },
+    {
+      "typed": "https://nouride.local",
+      "expect": {
+        "read": "address",
+        "base": "https://nouride.local"
+      }
+    },
+    {
+      "typed": "https://[fd12:3456:789a::1]",
+      "expect": {
+        "read": "address",
+        "base": "https://[fd12:3456:789a::1]"
+      }
+    },
+    {
+      "typed": "172.15.0.1",
+      "expect": {
+        "read": "address",
+        "base": "https://172.15.0.1"
+      }
+    },
+    {
+      "typed": "203.0.113.20:8443",
+      "expect": {
+        "read": "address",
+        "base": "https://203.0.113.20:8443"
+      }
+    },
+    {
+      "typed": "[2001:db8::1]",
+      "expect": {
+        "read": "address",
+        "base": "https://[2001:db8::1]"
+      }
+    },
+    {
+      "typed": "http://192.168.0.20/agents",
+      "expect": {
+        "read": "not_an_address"
+      }
+    },
+    {
+      "typed": "http://192.168.0.20:0",
+      "expect": {
+        "read": "not_an_address"
+      }
+    },
+    {
+      "typed": "http://127.1",
+      "expect": {
+        "read": "not_an_address"
+      }
+    },
+    {
+      "typed": "http://0x7f.0.0.1",
+      "expect": {
+        "read": "not_an_address"
+      }
+    },
+    {
+      "typed": "http://010.0.0.1",
+      "expect": {
+        "read": "not_an_address"
+      }
+    },
+    {
+      "typed": "http://2130706433",
+      "expect": {
+        "read": "not_an_address"
+      }
+    },
+    {
+      "typed": "192.168.0.256",
+      "expect": {
+        "read": "not_an_address"
+      }
+    },
+    {
+      "typed": "192.168.0.20.",
+      "expect": {
+        "read": "not_an_address"
+      }
+    },
+    {
+      "typed": "192.168.0",
+      "expect": {
+        "read": "not_an_address"
+      }
+    },
+    {
+      "typed": "fd12:3456:789a::1",
+      "expect": {
+        "read": "not_an_address"
+      }
+    },
+    {
+      "typed": "http://[fe80::1%25eth0]",
+      "expect": {
+        "read": "not_an_address"
+      }
+    },
+    {
+      "typed": "http://",
+      "expect": {
+        "read": "not_an_address"
+      }
     }
   ],
   "shown": [
@@ -191,6 +565,26 @@
     {
       "base": "https://nouride.example.com:8443",
       "expect": "nouride.example.com:8443"
+    },
+    {
+      "base": "http://192.168.0.20:18254",
+      "expect": "192.168.0.20:18254"
+    },
+    {
+      "base": "http://nouride.local",
+      "expect": "nouride.local"
+    },
+    {
+      "base": "http://[fd12:3456:789a::1]:18254",
+      "expect": "[fd12:3456:789a::1]:18254"
+    },
+    {
+      "base": "https://192.168.0.20:8443",
+      "expect": "https://192.168.0.20:8443"
+    },
+    {
+      "base": "https://nouride.local",
+      "expect": "https://nouride.local"
     }
   ],
   "dashboard": [
@@ -201,6 +595,28 @@
     {
       "base": "https://nouride.example.com:8443",
       "expect": "https://nouride.example.com:8443/dashboard/"
+    },
+    {
+      "base": "http://192.168.0.20:18254",
+      "expect": "http://192.168.0.20:18254/dashboard/"
+    }
+  ],
+  "plain": [
+    {
+      "base": "http://192.168.0.20:18254",
+      "expect": true
+    },
+    {
+      "base": "http://nouride.local",
+      "expect": true
+    },
+    {
+      "base": "https://192.168.0.20:8443",
+      "expect": false
+    },
+    {
+      "base": "https://nouride.example.com",
+      "expect": false
     }
   ]
 }

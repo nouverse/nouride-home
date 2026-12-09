@@ -22,6 +22,19 @@ class AddressFormTest {
   }
 
   @Test
+  fun `an address opened unencrypted says so as it is typed, and nothing else does`() {
+    assertEquals(R.string.where_not_encrypted, AddressForm.note(RemoteHost.read("http://192.168.0.20:18254")))
+    assertEquals(R.string.where_not_encrypted, AddressForm.note(RemoteHost.read("192.168.0.20:18254")))
+    assertEquals(R.string.where_not_encrypted, AddressForm.note(RemoteHost.read("nouride.local")))
+    assertNull(AddressForm.note(RemoteHost.read("nouride.example.com")))
+    assertNull(AddressForm.note(RemoteHost.read("https://192.168.0.20:8443")))
+    // What is refused has its own sentence, once Connect is pressed.
+    assertNull(AddressForm.note(RemoteHost.read("http://nouride.example.com")))
+    assertNull(AddressForm.note(RemoteHost.read("")))
+    assertNull(AddressForm.note(RemoteHost.read("192.168.0")))
+  }
+
+  @Test
   fun `any answer is taken, and no answer at all keeps the screen open`() {
     assertTrue(AddressForm.answered(Health.parse(200, """{"status":"ok"}""")))
     // A page in front of Nouride, or a tunnel whose computer is off: Home says how that computer is.

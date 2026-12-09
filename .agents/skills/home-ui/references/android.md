@@ -89,16 +89,19 @@ computer" at the top, then one card, "Type the address you open it at.", one fie
 keyboard (up as the screen opens) and `nouride.example.com` as its hint, filled with the last address given, then
 Connect and Cancel. Connect, once the address answers, keeps it and opens Home; Cancel and back return to where the
 person came from, the first screen or More, with nothing changed. What is wrong is said under the field, in its own
-sentence (`ui/AddressForm.kt`): nothing typed, an `http://` address ("Nouride Home only opens addresses that start
-with https://. Try it with https://."), something that is not an address, and an address nothing answers at, which
-Connect checks once before taking it ("Checking…"), as a typo is the likeliest cause. While Nouride runs on this phone, the screen says first, on
+sentence (`ui/AddressForm.kt`): nothing typed, an `http://` address that is not on a private network ("Over the
+internet Nouride Home only opens https:// addresses: your password would travel unencrypted."), something that is not
+an address, and an address nothing answers at, which
+Connect checks once before taking it ("Checking…"), as a typo is the likeliest cause. An address that is opened unencrypted (`192.168.0.20:18254`, a
+private address over http) says so as it is typed, in a muted line of its own under the field, not as an error: "Not
+encrypted: use this on your own network or your tailnet." While Nouride runs on this phone, the screen says first, on
 pink, that its server stops and its agents stop answering until the person switches back in More.
 
 Answered "another computer", Home keeps its one card and one button, for that computer's Nouride: its `/health` is
 asked when the screen opens and on Try again (`server/RemoteReply`), and the card says "Nouride is running" with the
 thumbs up, "Nouride isn't answering" with the unplugged cat and Try again (no answer, or a tunnel whose computer is
 off), or "Nouride is on another computer", "Open it to sign in." with the waving cat when a page stands in front of it
-(Cloudflare Access). Under the sentence, the address without `https://`, in DM Mono in a soft pill. Try again says
+(Cloudflare Access). Under the sentence, the address as it is typed (`RemoteHost.shown`), in DM Mono in a soft pill. Try again says
 "Reconnecting to Nouride", "Checking that the other computer answers.", with the cat on its scooter and no button,
 until the answer is in and for at least a second, never the last answer or the waving cat with Open while it asks
 (`spec/remote-state.md`).
@@ -156,7 +159,7 @@ phone (the app's own dashboard keeps working) and the card under it says "Only t
 says "Nouride starts again for a moment", which it does, for about a second.
 
 While Nouride runs on another computer the tab shows that computer instead, the same card as below for its address
-(the code, the address without `https://`, Copy and Share address), with no switch and no Wi-Fi needed: this phone
+(the code, the address as it is typed, Copy and Share address), with no switch and no Wi-Fi needed: this phone
 runs nothing for the switch to open, and the address works from anywhere.
 
 On this phone, only when Nouride answers, others may open it, and the phone is on Wi-Fi: "Open Nouride on another device", one sentence, a QR code a

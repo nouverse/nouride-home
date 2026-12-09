@@ -79,6 +79,8 @@ class HealthPoller(
   }
 
   fun check(): Health {
+    // Plain HTTP goes to this phone or a private network only, whatever address was kept (`RemoteHost.opens`).
+    if (!RemoteHost.opens(url)) return Health.unreachable(REFUSED)
     val connection = try {
       URL(url).openConnection() as HttpURLConnection
     } catch (e: IOException) {
@@ -95,5 +97,10 @@ class HealthPoller(
     } finally {
       connection.disconnect()
     }
+  }
+
+  companion object {
+    /** Why nothing was asked: Technical Logs shows it. */
+    const val REFUSED = "plain http outside this phone and private networks is not asked"
   }
 }

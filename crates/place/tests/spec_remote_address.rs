@@ -25,7 +25,7 @@ fn read_as_json(read: Read) -> Value {
 #[test]
 fn every_typed_address_reads_as_the_spec_says() {
   let cases = fixture()["read"].as_array().unwrap().clone();
-  assert!(cases.len() >= 20);
+  assert!(cases.len() >= 80);
   for case in &cases {
     let typed = case["typed"].as_str().unwrap();
     assert_eq!(&read_as_json(remote_host::read(typed)), expected(case), "typed {typed:?}");
@@ -33,12 +33,18 @@ fn every_typed_address_reads_as_the_spec_says() {
 }
 
 #[test]
-fn shown_and_dashboard_as_the_spec_says() {
+fn shown_dashboard_and_plain_as_the_spec_says() {
   let spec = fixture();
   for case in spec["shown"].as_array().unwrap() {
-    assert_eq!(remote_host::shown(case["base"].as_str().unwrap()), expected(case).as_str().unwrap());
+    let base = case["base"].as_str().unwrap();
+    assert_eq!(remote_host::shown(base), expected(case).as_str().unwrap());
+    // What is shown is what the field is filled with: typed again, it is the same address.
+    assert_eq!(remote_host::base(remote_host::shown(base)).as_deref(), Some(base));
   }
   for case in spec["dashboard"].as_array().unwrap() {
     assert_eq!(remote_host::dashboard(case["base"].as_str().unwrap()), expected(case).as_str().unwrap());
+  }
+  for case in spec["plain"].as_array().unwrap() {
+    assert_eq!(remote_host::plain(case["base"].as_str().unwrap()), expected(case).as_bool().unwrap());
   }
 }

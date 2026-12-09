@@ -10,6 +10,7 @@ import android.widget.Toast
 import tech.nouverse.nouride.android.R
 import tech.nouverse.nouride.android.download.Downloads
 import tech.nouverse.nouride.android.download.DownloadsFolder
+import tech.nouverse.nouride.android.server.RemoteHost
 import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -102,6 +103,8 @@ internal class DashboardDownloads(
   }
 
   private fun get(url: String, given: String?, disposition: String?): DownloadsFolder.Saved {
+    // The session's cookie goes with it: never over plain HTTP outside this phone and private networks.
+    if (!RemoteHost.opens(url)) return DownloadsFolder.Saved.Failed
     val connection = URL(url).openConnection() as HttpURLConnection
     try {
       connection.connectTimeout = 10_000
