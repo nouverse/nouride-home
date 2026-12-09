@@ -19,7 +19,7 @@ an app that says 2 it asks and leaves, where it used to go back a page.
 ## The origin
 
 The window shows one Nouride, its `origin`: the device's own (`http://127.0.0.1:<port>`) or another machine's, the
-base of [remote-address.md](remote-address.md) (https). A URL is **in app** when it has that origin's scheme, host and
+base of [remote-address.md](remote-address.md) (https, or http at a private address). A URL is **in app** when it has that origin's scheme, host and
 port. `localhost` is the loopback under another name and counts as `127.0.0.1`; nothing else does. The same name on
 another port, or over the other scheme, is another server. `about:blank` is in app.
 
@@ -53,7 +53,29 @@ first password landed on `/dashboard/`, which put the person on `/welcome` again
 - `ask` otherwise: Back would close the dashboard, so the app asks first.
 
 On Android this is the phone's own Back (the button, the swipe from the edge) and `nouridehome://back` alike. On the
-desktop it is `nouridehome://back` alone: a window has its own close button, which closes it with no question.
+desktop it is `nouridehome://back`, the View menu's Back (⌘[) and a mouse's side button; the window's own close button
+closes it with no question.
+
+## Forward, and the desktop's own controls
+
+A window on a computer also goes forward again. `forward_inside(history, current, origin)` is `back_inside` the other
+way: true only when the page after `current` is an ordinary page of that Nouride, and never from a page passed once.
+Forward goes a page forward then, and does nothing otherwise.
+
+`ways(dashboard_in_front, history, current, dashboard_shown, origin)` is which of the two the View menu offers (Back
+⌘[, Forward ⌘]; a mouse's side buttons, `side_button`, press the same two):
+
+- neither while another window is in front: Nouride Home's own pages are siblings, with no Back between them;
+- Back whenever the dashboard's window is in front, as it always does something there (`back`: a page back, the
+  question, or closing from over the cat);
+- Forward only when the dashboard is on screen and `forward_inside`.
+
+The two-finger swipe on a Mac's trackpad is WebKit's own walk through the same history
+(`allowsBackForwardNavigationGestures`), and asks none of this: it pages back and forward, stops at the first page
+with no question, and may land on a page passed once, which the dashboard itself then sends on. The app's own pages in
+that window (the cat while it opens, the cat that says Nouride is not answering) are in its history too, behind the
+dashboard: a load of one goes through only when the app asked for it within the last ten seconds
+(`own_page_loads`), so a swipe never lands on them.
 
 ## Back to Nouride Home
 
@@ -75,4 +97,5 @@ shown as the cat and Try again. A picture or a script that failed is the page's.
 ## Where the apps differ
 
 No case differs today. The desktop's `new_window` (a page that asks for a new window) has no Android counterpart in
-`LinkPolicy` (Android's `onCreateWindow` does it), so it stays in the crate's own tests.
+`LinkPolicy` (Android's `onCreateWindow` does it), so it stays in the crate's own tests. So do Forward, `ways`,
+`side_button` and `own_page_loads`: a phone has one Back, the system's, and no menu.

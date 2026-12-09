@@ -38,7 +38,10 @@ logic in `crates/`, the shared look in `packages/ui-kit`. The rules both apps sh
    cookie is set on the dashboard's window (`set_cookie`), and the window's `on_navigation` asks `link_policy::link`
    what each load is. The dashboard's two ways out of a page are links it catches there: the header's Back is
    decided by `link_policy::back` from WebKit's own history of the window (`windows/history.rs`), "Back to Nouride
-   Home" by `link_policy::leave`, and the question either may ask is a sheet on the window (`tauri-plugin-dialog`). A script in the window (`device_sign_in::watch_script`) turns the dashboard's in-page move to its
+   Home" by `link_policy::leave`, and the question either may ask is a sheet on the window (`tauri-plugin-dialog`).
+   The View menu's Back and Forward (`app_menu.rs`) and a mouse's side buttons (`mouse.rs`, an AppKit event monitor)
+   go the same way, greyed by `link_policy::ways`, read again every second while the window lives; the two-finger
+   swipe is WebKit's own (`history::allow_swipe`). A script in the window (`device_sign_in::watch_script`) turns the dashboard's in-page move to its
    sign-in page into a load, which `on_navigation` cancels to sign in again. Its
    `on_download` asks `downloads::source` whether a download is kept, names it in Downloads (`downloads::free_path`,
    after taking back the number wry gives a taken name itself) and shows a line in the page (`downloads::line_call`).
@@ -127,7 +130,9 @@ write to any of them. Test only Nouride Home Dev, which installs into
   buttons, and with a button's words a click on it; `dump` shows it as `question`, `null` when none is up),
   `alert [button's words]` (the menu bar's question, "Quit Nouride?" or "Stop Nouride server?", the same way; `dump`
   shows it as `alert`), `tray <item id>` (`open`, `start`, `stop`, `quit`, `updates`), `menu [item id]` (the menus at
-  the top of the screen as JSON, and with `menu_settings`, `menu_home` or `menu_quit` a press on that item),
+  the top of the screen as JSON, each item with whether it is offered, and with `menu_settings`, `menu_home`,
+  `menu_quit`, `menu_back` or `menu_forward` a press on that item; `dump` shows what Back and Forward were last told
+  as `ways`),
   `terminate` (ends the app through AppKit, as the Dock's Quit and a logout do), `check-nouride-update`, `shot <name>`
   (a capture of the app's own window only, never the screen). `quit` ends the app as Quit does once answered: Nouride
   stops with it. `dump` shows `agent` (Nouride's plist) and `login` (the login item).

@@ -37,11 +37,12 @@ qrcode = { version = "0.14.1", default-features = false, features = ["svg"] }
 libc = "0.2"
 
 # WebKit's own bindings, for the dashboard window's history (`windows/history.rs`), AppKit's and the main queue's for
-# the menu bar's questions (`questions.rs`) and for the Dev build's hooks that read and answer a question (`e2e.rs`).
-# Tauri builds on the same crates.
+# the menu bar's questions (`questions.rs`), a mouse's side buttons (`mouse.rs`, with a block for AppKit to call) and
+# for the Dev build's hooks that read and answer a question (`e2e.rs`). Tauri builds on the same crates.
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6.5"
+block2 = "0.6.2"
 dispatch2 = "0.3.1"
 objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSArray", "NSString", "NSURL"] }
 objc2-web-kit = { version = "0.3.2", default-features = false, features = ["std", "objc2-app-kit", "WKWebView", "WKBackForwardList", "WKBackForwardListItem", "WKNavigation"] }
-objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSAlert", "NSApplication", "NSResponder", "NSView", "NSWindow", "NSControl", "NSButton", "NSTextField"] }
+objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "block2", "NSAlert", "NSApplication", "NSEvent", "NSResponder", "NSView", "NSWindow", "NSControl", "NSButton", "NSTextField"] }

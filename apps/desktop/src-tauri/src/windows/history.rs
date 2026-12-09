@@ -4,7 +4,8 @@
 
 use tauri::webview::PlatformWebview;
 
-/// The window's pages, oldest first, and which one is on screen. Called where `with_webview` runs: the main thread.
+/// The window's pages, oldest first, and which one is on screen: the pages before it, itself, then the pages a Back
+/// left ahead of it. Called where `with_webview` runs: the main thread.
 #[cfg(target_os = "macos")]
 pub fn read(webview: &PlatformWebview) -> (Vec<String>, usize) {
   // SAFETY: on the main thread, with the window's WKWebView alive for as long as `with_webview` runs its closure.
@@ -14,6 +15,7 @@ pub fn read(webview: &PlatformWebview) -> (Vec<String>, usize) {
     let current = pages.len();
     if let Some(item) = list.currentItem() {
       pages.push(address(&item));
+      pages.extend(list.forwardList().to_vec().iter().map(|item| address(item)));
     }
     (pages, current)
   }
@@ -25,6 +27,27 @@ pub fn go_back(webview: &PlatformWebview) {
   // SAFETY: as `read`.
   unsafe {
     let _ = view(webview).goBack();
+  }
+}
+
+/// A page forward, as WebKit's own Forward does it.
+#[cfg(target_os = "macos")]
+pub fn go_forward(webview: &PlatformWebview) {
+  // SAFETY: as `read`.
+  unsafe {
+    let _ = view(webview).goForward();
+  }
+}
+
+/// The two-finger swipe across the trackpad (and a Magic Mouse's one-finger swipe) pages back and forward, as it does
+/// in Safari. It is WebKit's own walk through the same history and asks no rule of the app's: it stops at the first
+/// page with no question, and the app's own pages behind the dashboard are kept out of its reach where a page is
+/// loaded (`link_policy::own_page_loads`).
+#[cfg(target_os = "macos")]
+pub fn allow_swipe(webview: &PlatformWebview) {
+  // SAFETY: as `read`.
+  unsafe {
+    view(webview).setAllowsBackForwardNavigationGestures(true);
   }
 }
 
@@ -46,3 +69,9 @@ pub fn read(_webview: &PlatformWebview) -> (Vec<String>, usize) {
 
 #[cfg(not(target_os = "macos"))]
 pub fn go_back(_webview: &PlatformWebview) {}
+
+#[cfg(not(target_os = "macos"))]
+pub fn go_forward(_webview: &PlatformWebview) {}
+
+#[cfg(not(target_os = "macos"))]
+pub fn allow_swipe(_webview: &PlatformWebview) {}

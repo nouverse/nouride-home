@@ -104,6 +104,63 @@ pub fn back(history: &[&str], current: usize, dashboard_shown: bool, origin: &st
   }
 }
 
+/// Whether Forward goes forward a page inside the dashboard: [`back_inside`] the other way. Only onto an ordinary page
+/// of Nouride's, never onto or from one a person passes once on the way in, never out of Nouride.
+pub fn forward_inside(history: &[&str], current: usize, origin: &str) -> bool {
+  let Some(next) = history.get(current + 1) else { return false };
+  let on_screen = history.get(current).copied().unwrap_or("about:blank");
+  !passed_once(on_screen) && *next != "about:blank" && in_app(next, origin) && !passed_once(next)
+}
+
+/// Which of Back and Forward the app's own controls offer (the View menu's two items with their shortcuts, a mouse's
+/// two side buttons): what a control that is offered does is [`back`], and a page forward.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Ways {
+  pub back: bool,
+  pub forward: bool,
+}
+
+/// Neither while another window is in front: Nouride Home's own pages are siblings, with no Back between them. With
+/// the dashboard's window in front Back is always offered, as it always does something ([`back`]: a page back, the
+/// question before the dashboard closes, or closing it from over the cat). Forward only when there is a page of
+/// Nouride's to go forward to, which there is after a Back.
+pub fn ways(dashboard_in_front: bool, history: &[&str], current: usize, dashboard_shown: bool, origin: &str) -> Ways {
+  if !dashboard_in_front {
+    return Ways::default();
+  }
+  Ways { back: true, forward: dashboard_shown && forward_inside(history, current, origin) }
+}
+
+/// One of the two ways through the dashboard's pages.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Way {
+  Back,
+  Forward,
+}
+
+/// Which way a mouse's side button goes, by the number the system gives the button: 0 to 2 are the left, the right
+/// and the wheel; 3 is the side button nearer the hand, Back in every browser, and 4 the one in front of it, Forward.
+pub fn side_button(number: i64) -> Option<Way> {
+  match number {
+    3 => Some(Way::Back),
+    4 => Some(Way::Forward),
+    _ => None,
+  }
+}
+
+/// How long after the app itself asked for one of its own pages in the dashboard's window (the cat while it opens, the
+/// cat that says Nouride is not answering) a load of one is the app's.
+pub const OWN_PAGE_ASKED_MS: u64 = 10_000;
+
+/// Whether a load of one of the app's own pages in the dashboard's window goes through. Those pages stay in the
+/// window's history behind the dashboard, where the two-finger swipe, which is WebKit's own and asks no rule here,
+/// would go back onto them: the cat that says "Opening" with nothing left to open. A load the app asked for a moment
+/// ago is the app's; any other is the history walked onto the page, and is refused, which leaves the dashboard on
+/// screen. `asked` is when the app last asked for one, `now` the same clock.
+pub fn own_page_loads(asked: Option<u64>, now: u64) -> bool {
+  asked.is_some_and(|asked| now.saturating_sub(asked) <= OWN_PAGE_ASKED_MS)
+}
+
 /// "Back to Nouride Home": it asks first whatever the page, the first one included, since leaving loses the page a
 /// person is on. Over the cat, or while the dashboard opens, it leaves with no question. Never a page back.
 pub fn leave(dashboard_shown: bool) -> Back {
@@ -194,6 +251,70 @@ mod tests {
     assert_eq!(back(&[DASHBOARD], 0, true, ORIGIN), Back::Ask);
     let setup = page("setup");
     assert_eq!(back(&[&setup, DASHBOARD], 1, true, ORIGIN), Back::Ask);
+  }
+
+  #[test]
+  fn forward_goes_to_the_dashboard_page_after_as_a_browser_does() {
+    let (a, b) = (page("agents"), page("agents/nouva"));
+    let history = [DASHBOARD, &a, &b];
+    assert!(forward_inside(&history, 0, ORIGIN));
+    assert!(forward_inside(&history, 1, ORIGIN));
+    // Nothing after the last page.
+    assert!(!forward_inside(&history, 2, ORIGIN));
+    assert!(!forward_inside(&[], 0, ORIGIN));
+  }
+
+  #[test]
+  fn never_forward_onto_or_from_a_page_passed_once_nor_out_of_nouride() {
+    for once in ["login", "welcome", "setup", "oauth/mcp/callback?code=x"] {
+      let p = page(once);
+      assert!(!forward_inside(&[DASHBOARD, &p], 0, ORIGIN), "onto {once}");
+      assert!(!forward_inside(&[&p, DASHBOARD], 0, ORIGIN), "from {once}");
+    }
+    assert!(!forward_inside(&[DASHBOARD, "https://accounts.google.com/o/oauth2"], 0, ORIGIN));
+    assert!(!forward_inside(&[DASHBOARD, "about:blank"], 0, ORIGIN));
+    assert!(!forward_inside(&[DASHBOARD, "tauri://localhost/index.html#/unreachable"], 0, ORIGIN));
+  }
+
+  #[test]
+  fn back_is_offered_whenever_the_dashboard_is_in_front_and_forward_only_after_a_back() {
+    let agents = page("agents");
+    let history = [DASHBOARD, agents.as_str()];
+    // On the last page: Back a page, nothing forward.
+    assert_eq!(ways(true, &history, 1, true, ORIGIN), Ways { back: true, forward: false });
+    // After a Back: the first page, where Back asks before the dashboard closes, and Forward returns.
+    assert_eq!(ways(true, &history, 0, true, ORIGIN), Ways { back: true, forward: true });
+    assert_eq!(back(&history, 0, true, ORIGIN), Back::Ask);
+    // Over the cat Back closes the window with no question, and nothing of the dashboard is there to go forward in.
+    assert_eq!(ways(true, &history, 0, false, ORIGIN), Ways { back: true, forward: false });
+  }
+
+  #[test]
+  fn neither_is_offered_while_another_window_is_in_front() {
+    let agents = page("agents");
+    assert_eq!(ways(false, &[DASHBOARD, &agents], 0, true, ORIGIN), Ways { back: false, forward: false });
+    assert_eq!(ways(false, &[], 0, false, ORIGIN), Ways::default());
+  }
+
+  #[test]
+  fn a_mouses_side_buttons_are_back_and_forward_and_its_other_buttons_are_not() {
+    assert_eq!(side_button(3), Some(Way::Back));
+    assert_eq!(side_button(4), Some(Way::Forward));
+    for other in [0, 1, 2, 5, -1] {
+      assert_eq!(side_button(other), None, "{other}");
+    }
+  }
+
+  #[test]
+  fn the_apps_own_page_loads_only_when_the_app_just_asked_for_it() {
+    // The app asked a moment ago: the cat while the dashboard opens, or the cat that says it is not answering.
+    assert!(own_page_loads(Some(1_000), 1_000));
+    assert!(own_page_loads(Some(1_000), 1_000 + OWN_PAGE_ASKED_MS));
+    // Long after: the swipe walked the history back onto it.
+    assert!(!own_page_loads(Some(1_000), 1_001 + OWN_PAGE_ASKED_MS));
+    assert!(!own_page_loads(None, 1_000));
+    // A clock that went back is not "long after".
+    assert!(own_page_loads(Some(5_000), 1_000));
   }
 
   #[test]

@@ -143,6 +143,8 @@
   "tray_not_set_up": "Nouride isn't set up yet",
   "tray_dev_state": "Dev · {state}",
   "menu_settings": "Settings…",
+  "menu_back": "Back",
+  "menu_forward": "Forward",
   "tray_open": "Open Nouride",
   "tray_start": "Start Nouride server",
   "tray_stop": "Stop Nouride server",
