@@ -63,8 +63,9 @@ scripts/bump-version --check
 CI runs the same: `.github/workflows/android.yml` on a change to `apps/android/`, `spec/` or `scripts/`,
 `.github/workflows/desktop.yml` on a change to `crates/`, `apps/desktop/`, `packages/` or `spec/`.
 `.github/workflows/release.yml` builds, signs and attaches the APK and the Mac app's `.dmg` to a published release
-`vX.Y.Z`, and keeps the `nouride-home` cask in nouverse/homebrew-tap at that release (`references/desktop.md`,
-Releases).
+`vX.Y.Z`, each under its version and under a name that never changes (`nouride-home.apk`, `nouride-home-macos.dmg`),
+and keeps the `nouride-home` cask in nouverse/homebrew-tap at that release (`references/desktop.md`, Releases). Its
+scripts and wiring are held by `apps/desktop/tests/release.test.ts`.
 
 ## Recording a measurement
 

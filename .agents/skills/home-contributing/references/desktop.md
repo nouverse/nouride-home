@@ -73,24 +73,41 @@ with_program` puts the binary's path back as one argument; keep it until Nouride
 ## Releases
 
 A published release `vX.Y.Z` runs `.github/workflows/release.yml`. Its `mac` job builds the release app on GitHub's
-Apple Silicon runner (`macos-15`) with the pinned toolchain (`rust-toolchain.toml`, `bun.lock`, Cargo.lock held with
-`--locked`), and `scripts/package-mac.sh` refuses an app whose bundle id or version is not the release's, signs it
-ad-hoc (`codesign --force --deep -s -`), checks the signature and makes `nouride-home-X.Y.Z.dmg` (the app beside a link
-to /Applications) and its `.sha256`. Both are attached, and the Mac lines (the cask, the one-time `xattr` for a
-downloaded `.dmg`) are added once to the release notes. The `cask` job then sets `version` and `sha256` of
-`Casks/nouride-home.rb` in nouverse/homebrew-tap and pushes with that repository's deploy key (secret
-`HOMEBREW_TAP_DEPLOY_KEY`; deploy keys are allowed in the nouverse organization for this). Run by hand, the workflow is
-a dry run: the `.dmg` is kept as an artifact for 7 days and the cask's change is only shown, and the key checked with
-`git push --dry-run`.
+Apple silicon runner (`macos-15`) with the pinned toolchain (`rust-toolchain.toml`, `bun.lock`, Cargo.lock held with
+`--locked`) as one universal app (`--target universal-apple-darwin`: both architectures built there and joined), and
+`scripts/package-mac.sh` refuses an app whose bundle id or version is not the release's or that lacks either
+architecture (`lipo -archs`), signs it, checks the signature and makes `nouride-home-X.Y.Z.dmg` (the app beside a link
+to /Applications), the same file again as `nouride-home-macos.dmg`, and a `.sha256` for each. All four are attached.
+The name that never changes is what `releases/latest/download/nouride-home-macos.dmg` answers with, so a page links
+it once (the APK's is `nouride-home.apk`). The downloads are added once to the release notes
+(`scripts/release-downloads.sh`). The `cask` job then writes the whole of `Casks/nouride-home.rb` in
+nouverse/homebrew-tap (`scripts/mac-cask.sh`: the cask is decided here, beside the build it installs) and pushes with
+that repository's deploy key (secret `HOMEBREW_TAP_DEPLOY_KEY`; deploy keys are allowed in the nouverse organization
+for this). Run by hand, the workflow is a dry run: the files are kept as artifacts for 7 days and the cask's change is
+only shown, and the key checked with `git push --dry-run`.
 
-The app is not notarized (no Developer ID). A quarantined copy does not open, so the cask clears the attribute in
-`postflight_steps`; Homebrew removed `--no-quarantine` in 6.0.14. The switch for Developer ID signing and notarizing
-is the secrets `MACOS_DEVELOPER_ID_P12_B64` and `MACOS_NOTARY_API_KEY_P8_B64`: while that path is not written, the job
-stops when either is set, rather than attach an ad-hoc build to a release meant to be notarized.
+How the app is signed follows the repository's secrets, asked once before the build (`scripts/mac-signing-mode`):
+
+- **None of the five: ad-hoc** (`codesign --force --deep -s -`), not notarized. Every release so far. A quarantined
+  copy is stopped at its first opening (Privacy & Security, Open Anyway), so the cask clears the attribute in
+  `postflight_steps`; Homebrew removed `--no-quarantine` in 6.0.14.
+- **All five: Developer ID.** `scripts/mac-identity.sh` imports the certificate into a keychain made for the run and
+  removed after it, whatever happened. `package-mac.sh` signs with it, the hardened runtime and a timestamp, sends the
+  app to Apple's notary service (`notarytool submit --wait`, an answer other than Accepted fails with Apple's log),
+  staples it, makes the disk image, signs, notarizes and staples that too, and asks Gatekeeper what it would say
+  (`spctl --assess`). The cask is written without the quarantine step and the notes without the first opening.
+- **Some of them**: the job stops before it builds, naming what is missing.
+
+The five secrets: `MACOS_DEVELOPER_ID_P12_B64` (the Developer ID Application certificate and its key, a `.p12`,
+base64), `MACOS_DEVELOPER_ID_P12_PASSWORD`, `MACOS_NOTARY_API_KEY_P8_B64` (an App Store Connect team API key, `.p8`,
+base64), `MACOS_NOTARY_API_KEY_ID`, `MACOS_NOTARY_API_ISSUER_ID`. The steps at Apple that make them are in the
+README (Desktop, Releasing). The Developer ID path has never run (no Apple Developer account yet): its first run is a
+dry run, checked on a Mac, before a release depends on it. The app asks for no entitlement: it loads no code but its
+own and the system's WebKit; one that needs an entitlement under the hardened runtime gets it in the same change.
 
 Check a dry run's `.dmg` on a Mac before trusting a change to the job: `codesign -dv` (`Signature=adhoc`,
-`Identifier=tech.nouverse.nouride.home`), `codesign --verify --deep --strict`, and the Info.plist's
-`CFBundleShortVersionString`. Install the cask against it with a scratch tap whose `url` is the `.dmg`'s `file://`
+`Identifier=tech.nouverse.nouride.home`), `codesign --verify --deep --strict`, `lipo -archs` on
+`Contents/MacOS/nouride-home` (`x86_64 arm64`), and the Info.plist's `CFBundleShortVersionString`. Install the cask against it with a scratch tap whose `url` is the `.dmg`'s `file://`
 path and `--appdir` in a scratch folder, with `HOMEBREW_NO_AUTOREMOVE=1` (else `brew uninstall` also removes the
 Mac's unneeded formulae). A copy with the release's bundle id hands itself to an installed Nouride Home that runs
 (single instance) and exits.

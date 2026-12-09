@@ -1,5 +1,6 @@
 # The desktop app's logic and screens on Linux, on a change that can affect them: the crates (with the behaviour both
-# apps share in spec/, which their tests read), the app, its packages, the workspaces' manifests and locks, or VERSION.
+# apps share in spec/, which their tests read), the app, its packages, the workspaces' manifests and locks, VERSION,
+# or the release's scripts and workflow, whose wiring the app's tests hold (apps/desktop/tests/release.test.ts).
 # The Tauri binary itself needs macOS (WebKit, AppKit): the `binary` job type-checks it there, the release and the Dev
 # build, without bundling an app. What it does on screen is still checked on a Mac.
 name: Desktop
@@ -18,8 +19,9 @@ on:
       - "package.json"
       - "bun.lock"
       - "VERSION"
-      - "scripts/bump-version"
+      - "scripts/**"
       - ".github/workflows/desktop.yml"
+      - ".github/workflows/release.yml"
   pull_request:
     paths:
       - "crates/**"
@@ -32,8 +34,9 @@ on:
       - "package.json"
       - "bun.lock"
       - "VERSION"
-      - "scripts/bump-version"
+      - "scripts/**"
       - ".github/workflows/desktop.yml"
+      - ".github/workflows/release.yml"
 
 permissions:
   contents: read

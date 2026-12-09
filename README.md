@@ -60,8 +60,8 @@ Android and desktop live in this repository with one version (`VERSION`): a rele
 | | Android | Desktop |
 | --- | --- | --- |
 | Code | `apps/android` (Kotlin) | `apps/desktop` (Tauri v2, React), `crates/` (Rust), `packages/ui-kit` |
-| Status | Released (0.2.1) for phones; Android TV on `main`, not released yet | v0.1, macOS on Apple Silicon; part of every release from the next one |
-| Download | [Releases](https://github.com/nouverse/nouride-home/releases): `nouride-home-X.Y.Z.apk` | From the next release: `brew install --cask nouverse/tap/nouride-home`, or `nouride-home-X.Y.Z.dmg` on [Releases](https://github.com/nouverse/nouride-home/releases) |
+| Status | Released (0.2.1) for phones; Android TV on `main`, not released yet | macOS 13 or later, Apple silicon and Intel in one app; part of every release from 0.2.3 |
+| Download | [nouride-home.apk](https://github.com/nouverse/nouride-home/releases/latest/download/nouride-home.apk), the newest release's | [nouride-home-macos.dmg](https://github.com/nouverse/nouride-home/releases/latest/download/nouride-home-macos.dmg), the newest release's, or `brew install --cask nouverse/tap/nouride-home` |
 
 What both do the same way (the address of another computer, which links stay in the dashboard's window, release
 versions) is written once in `spec/`, with cases both apps' tests read.
@@ -113,8 +113,10 @@ Android's own setting cannot name a range of addresses.
 
 ### Download
 
-The APK of each release is on the [Releases](https://github.com/nouverse/nouride-home/releases) page,
-`nouride-home-X.Y.Z.apk`, with its sha256. Open it on the phone and allow installing from that app when Android asks.
+The newest release's APK is always at
+[releases/latest/download/nouride-home.apk](https://github.com/nouverse/nouride-home/releases/latest/download/nouride-home.apk).
+Each release on the [Releases](https://github.com/nouverse/nouride-home/releases) page has it under that name and as
+`nouride-home-X.Y.Z.apk`, each with its sha256. Open it on the phone and allow installing from that app when Android asks.
 Every release is signed with the same key, so a new one installs over the old one and keeps Nouride's data. After
 the first install the app finds its own updates; the first one asks once to allow installing from Nouride Home.
 More, then Versions and updates, shows the app's version and Nouride's, and updates either from there.
@@ -125,7 +127,8 @@ First make VERSION say X.Y.Z on `main` (`scripts/bump-version X.Y.Z`, in a pull 
 `vX.Y.Z` on GitHub (Releases → Draft a new release, a new tag on `main`). The `Release` workflow runs on that, never
 on a push, and refuses a tag that is not VERSION: it builds the APK from the pinned inputs, runs the unit tests, signs it with the
 release key (the repository's `NOURIDE_HOME_*` secrets), checks the signature against `scripts/release-cert.sha256`,
-and attaches it to the release. Run the workflow by hand for a dry run of VERSION: the APK is kept as the run's artifact and nothing is published. The release key is the owner's; losing it means no phone
+and attaches it to the release twice: as `nouride-home-X.Y.Z.apk` and as `nouride-home.apk`, the name that never
+changes, which is what `releases/latest/download/nouride-home.apk` answers with. Run the workflow by hand for a dry run of VERSION: the APK is kept as the run's artifact and nothing is published. The release key is the owner's; losing it means no phone
 can update to a later release without uninstalling, so it is kept outside the repository and backed up.
 
 ### Building
@@ -171,8 +174,9 @@ dashboard to reach), Start or Stop Nouride server, a new version when one is rea
 Nouride with the app (it asks first). Opening the app from the Dock does the same as Open Nouride, and starts Nouride
 when it was stopped. Closing the window keeps it there.
 
-Status: v0.1, macOS on Apple Silicon. Linux is planned and the code is kept ready for it. Builds are not signed with a
-Developer ID yet; see `docs/rfc/0001-desktop-v0.1.md`.
+Status: macOS 13 or later, on Apple silicon and Intel (one universal app; the Intel half is built and never run on an
+Intel Mac). Linux is planned and the code is kept ready for it. Builds are not signed with a Developer ID yet; see
+`docs/rfc/0001-desktop-v0.1.md`.
 
 ### What it does
 
@@ -194,32 +198,55 @@ downloaded and checked by its own installer.
 
 ### Download
 
-From the next release on, each release has the Mac app, for Apple Silicon and macOS 13 or later. With
-[Homebrew](https://brew.sh):
+Each release from 0.2.3 on has the Mac app, one for Apple silicon and Intel, macOS 13 or later. The newest is always at
+[releases/latest/download/nouride-home-macos.dmg](https://github.com/nouverse/nouride-home/releases/latest/download/nouride-home-macos.dmg):
+open it and drag Nouride Home to Applications.
 
-```sh
-brew install --cask nouverse/tap/nouride-home
-```
-
-Or download `nouride-home-X.Y.Z.dmg` from [Releases](https://github.com/nouverse/nouride-home/releases), open it and
-drag Nouride Home to Applications. The app is signed ad-hoc, not with an Apple Developer ID, and is not notarized, so
-macOS refuses to open a downloaded copy until its quarantine attribute is removed, once:
+The app is signed ad-hoc, not with an Apple Developer ID, and is not notarized, so macOS stops a downloaded copy the
+first time it is opened ("Nouride Home" Not Opened). Press Done, open System Settings, Privacy & Security, scroll down
+to "Nouride Home" was blocked to protect your Mac, and press Open Anyway (macOS asks you to confirm); after that it
+opens like any app. The same from a terminal, once:
 
 ```sh
 xattr -dr com.apple.quarantine "/Applications/Nouride Home.app"
 ```
 
-The cask (in [nouverse/homebrew-tap](https://github.com/nouverse/homebrew-tap)) does that itself after installing.
+Or with [Homebrew](https://brew.sh), which needs neither:
+
+```sh
+brew install --cask nouverse/tap/nouride-home
+```
+
+The cask (in [nouverse/homebrew-tap](https://github.com/nouverse/homebrew-tap)) removes the quarantine attribute
+itself after installing.
 
 ### Releasing
 
-The same `Release` workflow as the APK's (see Android, Releasing) builds the Mac app on GitHub's Apple Silicon runner
-from the pinned toolchain, signs it ad-hoc and attaches `nouride-home-X.Y.Z.dmg` and its sha256
-(`scripts/package-mac.sh`), adds the Mac lines to the release notes, then sets the cask in nouverse/homebrew-tap to
-that `.dmg` (pushed with a deploy key of that repository, the `HOMEBREW_TAP_DEPLOY_KEY` secret). A dry run keeps the
-`.dmg` as the run's artifact and only shows the cask's change. Signing with a Developer ID and notarizing are not built:
-the job stops if the `MACOS_DEVELOPER_ID_P12_B64` or `MACOS_NOTARY_API_KEY_P8_B64` secret is set, so that path is
-written before either is added.
+The same `Release` workflow as the APK's (see Android, Releasing) builds the Mac app on GitHub's Apple silicon runner
+from the pinned toolchain as one universal app (`--target universal-apple-darwin`), signs it and attaches it
+(`scripts/package-mac.sh`) as `nouride-home-X.Y.Z.dmg` and as `nouride-home-macos.dmg`, the name that never changes,
+each with its sha256. It adds the downloads to the release notes (`scripts/release-downloads.sh`), then writes the cask
+in nouverse/homebrew-tap for that `.dmg` (`scripts/mac-cask.sh`, pushed with a deploy key of that repository, the
+`HOMEBREW_TAP_DEPLOY_KEY` secret). A dry run keeps the `.dmg` as the run's artifact and only shows the cask's change.
+
+How it is signed is decided by the repository's secrets (`scripts/mac-signing-mode`). With none of the five below it
+is signed ad-hoc and not notarized, which is every release so far. With all five it is signed with the Developer ID
+certificate and the hardened runtime, notarized by Apple (`notarytool`) and stapled, the app and the disk image both,
+and the cask no longer touches the quarantine attribute. With only some of them the job stops before it builds. The
+Developer ID path has never run: there is no Apple Developer account yet. To switch it on:
+
+1. Enrol in the [Apple Developer Program](https://developer.apple.com/programs/) (the account that will be named as
+   the app's developer).
+2. In the account's Certificates, make a **Developer ID Application** certificate (from a certificate signing request
+   made in Keychain Access on a Mac), install it, and export the certificate with its private key from Keychain Access
+   as a `.p12` with a password. Secrets `MACOS_DEVELOPER_ID_P12_B64` (`base64 -i developer-id.p12`) and
+   `MACOS_DEVELOPER_ID_P12_PASSWORD`.
+3. In App Store Connect, Users and Access, Integrations, make a team API key with the Developer role and download its
+   `.p8` (offered once). Secrets `MACOS_NOTARY_API_KEY_P8_B64` (`base64 -i AuthKey_<id>.p8`), `MACOS_NOTARY_API_KEY_ID`
+   (the key's id) and `MACOS_NOTARY_API_ISSUER_ID` (the issuer id shown above the keys).
+4. Run the workflow by hand: a dry run signs and notarizes for real and attaches nothing. Check its `.dmg` on a Mac
+   (`spctl --assess --type open --context context:primary-signature -v`, then open a downloaded copy) before the next
+   release.
 
 ### Building
 
