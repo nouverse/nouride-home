@@ -5,17 +5,27 @@ import { t } from "../../commons/lib/words";
 /**
  * "Nouride on another computer": one field, Connect and Cancel. A card of its own in the first question's column; in
  * Settings a section of the place's card, under the choice. Never over the window: a modal is only for a confirmation.
- * What is wrong is said under the field in its own sentence; Connect checks once that something answers there
+ * An address opened unencrypted (http, on a private network) says so under the field as it is typed, in the page's own
+ * muted words. What is wrong is said under the field in its own sentence; Connect checks once that something answers there
  * ("Checking…"), a typo being the likeliest cause.
  */
 export function AddressCard({ s, onClose, frame }: { s: Snapshot; onClose: () => void; frame: "card" | "section" }) {
   const [typed, setTyped] = useState(s.lastAddress ?? "");
   const [error, setError] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
+  const [plain, setPlain] = useState(false);
   const stopsHere = s.place === "here" && s.ours && s.canTurnOff;
   const section = useRef<HTMLElement>(null);
   // In a short window the section opens partly below the fold: Connect is brought into view with it.
   useEffect(() => section.current?.scrollIntoView({ block: "nearest" }), []);
+  // Asked as the address is typed; an answer for what was typed before is dropped.
+  useEffect(() => {
+    let current = true;
+    void ipc.addressPlain(typed).then((answer) => current && setPlain(Boolean(answer)));
+    return () => {
+      current = false;
+    };
+  }, [typed]);
 
   const connect = async () => {
     setChecking(true);
@@ -48,6 +58,7 @@ export function AddressCard({ s, onClose, frame }: { s: Snapshot; onClose: () =>
         onChange={(e) => setTyped(e.target.value)}
         onKeyDown={(e) => e.key === "Enter" && !checking && connect()}
       />
+      {plain && <p className="mt-2 text-sm text-base-content/75">{t("where_not_encrypted")}</p>}
       {error && <p className="mt-2 text-sm text-accent">{t(error)}</p>}
       <div className="mt-5 flex justify-end gap-2">
         <button type="button" className="btn btn-ghost" onClick={onClose}>

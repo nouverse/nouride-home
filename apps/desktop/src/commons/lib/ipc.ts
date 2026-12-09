@@ -94,6 +94,8 @@ export const ipc = {
   chooseHere: () => invoke<void>("choose_here"),
   /** Reads the address and checks once that something answers there; keeps it only then. */
   chooseRemote: (typed: string) => invoke<AddressAnswer>("choose_remote", { typed }),
+  /** Whether the address typed so far would be opened unencrypted (`spec/remote-address.md`). */
+  addressPlain: (typed: string) => invoke<boolean>("address_plain", { typed }),
   start: () => invoke<void>("start"),
   retry: () => invoke<void>("retry"),
   turnOff: () => invoke<void>("turn_off"),

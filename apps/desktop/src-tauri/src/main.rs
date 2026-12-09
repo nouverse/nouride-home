@@ -103,6 +103,7 @@ fn main() {
       commands::state,
       commands::choose_here,
       commands::choose_remote,
+      commands::address_plain,
       commands::start,
       commands::retry,
       commands::turn_off,

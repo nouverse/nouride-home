@@ -17,6 +17,13 @@ internal object AddressForm {
   }
 
   /**
+   * The line under the field while what is typed is an address opened unencrypted: said as it is typed, in the page's
+   * own muted words, since it is something to know and not something wrong. Null for anything else.
+   */
+  fun note(read: RemoteHost.Read): Int? =
+    if (read is RemoteHost.Read.Address && RemoteHost.plain(read.base)) R.string.where_not_encrypted else null
+
+  /**
    * Whether the address answered the one check before it is taken. Any HTTP answer is, even a page in front of Nouride
    * or a tunnel whose computer is off: Home says how that computer is. No answer at all (a name that does not exist, a
    * computer that cannot be reached) is not, as a typo is the likeliest cause.

@@ -74,6 +74,12 @@ pub fn remote_now(handle: &AppHandle, app: &Arc<App>, typed: &str) -> AddressAns
   AddressAnswer::Ok { ok: true, address: place::remote_host::shown(&base).to_owned() }
 }
 
+/// Whether the address typed so far would be opened unencrypted, which the address card says under the field.
+#[tauri::command]
+pub fn address_plain(typed: String) -> bool {
+  place::remote_host::typed_plain(&typed)
+}
+
 #[tauri::command]
 pub async fn choose_remote(handle: AppHandle, app: AppState<'_>, typed: String) -> Result<AddressAnswer, ()> {
   let app = app.inner().clone();

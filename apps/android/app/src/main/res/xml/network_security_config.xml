@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The app only speaks plain HTTP to its own daemon on the loopback address. -->
+<!-- Plain HTTP is allowed here because this file cannot name a range of addresses, and the app opens a Nouride on the
+     same network or tailnet by its address (192.168.0.20). What may be asked over plain HTTP is decided in the app:
+     `RemoteHost.opens`, this phone and private networks only, asked before every request (spec/remote-address.md). -->
 <network-security-config>
-  <domain-config cleartextTrafficPermitted="true">
-    <domain includeSubdomains="false">127.0.0.1</domain>
-  </domain-config>
+  <base-config cleartextTrafficPermitted="true" />
 </network-security-config>

@@ -4,7 +4,9 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.text.Editable
 import android.text.InputType
+import android.text.TextWatcher
 import android.view.Gravity
 import android.view.View
 import android.view.inputmethod.EditorInfo
@@ -36,6 +38,7 @@ class AddressActivity : Activity() {
   private lateinit var ui: Ui
   private lateinit var field: EditText
   private lateinit var problem: TextView
+  private lateinit var note: TextView
   private lateinit var connect: Button
 
   /** In the appearance chosen on the More tab (`Appearances`). */
@@ -98,6 +101,15 @@ class AddressActivity : Activity() {
       }
     }
     card.addView(field, ui.fullWidth(16))
+    // Something to know, not something wrong: the page's muted words, in a line of its own, as the address is typed.
+    note = ui.text(14f, R.color.muted).apply { visibility = View.GONE }
+    card.addView(note, ui.fullWidth(8))
+    field.addTextChangedListener(object : TextWatcher {
+      override fun beforeTextChanged(text: CharSequence?, start: Int, count: Int, after: Int) = Unit
+      override fun onTextChanged(text: CharSequence?, start: Int, before: Int, count: Int) = Unit
+      override fun afterTextChanged(text: Editable?) = noteFor(text.toString())
+    })
+    noteFor(field.text.toString())
     problem = ui.text(14f, R.color.warn).apply { visibility = View.GONE }
     card.addView(problem, ui.fullWidth(8))
     if (stopsHere) {
@@ -122,6 +134,12 @@ class AddressActivity : Activity() {
       LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f,
     ))
     return root
+  }
+
+  private fun noteFor(typed: String) {
+    val text = AddressForm.note(RemoteHost.read(typed))
+    note.visibility = if (text == null) View.GONE else View.VISIBLE
+    if (text != null) note.setText(text)
   }
 
   private fun say(text: Int?) {

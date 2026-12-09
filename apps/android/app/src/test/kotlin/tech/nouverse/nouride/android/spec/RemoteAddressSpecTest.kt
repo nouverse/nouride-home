@@ -21,7 +21,7 @@ class RemoteAddressSpecTest {
   @Test
   fun `every typed address reads as the spec says`() {
     val cases = Spec.cases(spec, "read")
-    assertTrue(cases.size >= 20)
+    assertTrue(cases.size >= 80)
     val wrong = cases.mapNotNull { case ->
       val typed = case.getString("typed")
       val (want, got) = asMap(Spec.expected(case) as JSONObject) to asMap(RemoteHost.read(typed))
@@ -31,8 +31,14 @@ class RemoteAddressSpecTest {
   }
 
   @Test
-  fun `shown and dashboard as the spec says`() {
-    for (case in Spec.cases(spec, "shown")) assertEquals(Spec.expected(case), RemoteHost.shown(case.getString("base")))
+  fun `shown, dashboard and plain as the spec says`() {
+    for (case in Spec.cases(spec, "shown")) {
+      val base = case.getString("base")
+      assertEquals(Spec.expected(case), RemoteHost.shown(base))
+      // What is shown is what the field is filled with: typed again, it is the same address.
+      assertEquals(base, RemoteHost.base(RemoteHost.shown(base)))
+    }
     for (case in Spec.cases(spec, "dashboard")) assertEquals(Spec.expected(case), RemoteHost.dashboard(case.getString("base")))
+    for (case in Spec.cases(spec, "plain")) assertEquals(case.getString("base"), Spec.expected(case), RemoteHost.plain(case.getString("base")))
   }
 }

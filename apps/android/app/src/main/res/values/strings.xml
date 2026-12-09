@@ -125,7 +125,8 @@
   <string name="where_stops_here">The Nouride server on this phone stops. Its agents stop answering until you switch back to this phone in More.</string>
   <string name="where_stops_here_settings">The Nouride server on this phone stops. Its agents stop answering until you switch back to this phone in Settings.</string>
   <string name="where_empty">Type the address first.</string>
-  <string name="where_plain_http">Nouride Home only opens addresses that start with https://. Try it with https://.</string>
+  <string name="where_plain_http">Over the internet Nouride Home only opens https:// addresses: your password would travel unencrypted.</string>
+  <string name="where_not_encrypted">Not encrypted: use this on your own network or your tailnet.</string>
   <string name="where_not_an_address">That doesn\'t look like an address. It looks like nouride.example.com.</string>
   <string name="where_unreachable">Nouride Home can\'t reach that address. Check it, and that the other computer is on, then try again.</string>
   <string name="remote_title">Nouride is on another computer</string>

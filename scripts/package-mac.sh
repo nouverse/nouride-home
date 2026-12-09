@@ -19,6 +19,14 @@ field() { /usr/libexec/PlistBuddy -c "Print :$1" "$plist"; }
   echo "the app says version $(field CFBundleShortVersionString), the release is $version" >&2; exit 1
 }
 
+# apps/desktop/src-tauri/Info.plist, which Tauri merges in: without it a Nouride at a tailnet address does not open.
+[ "$(field NSAppTransportSecurity:NSExceptionDomains:100.64.0.0/10:NSExceptionAllowsInsecureHTTPLoads 2>/dev/null)" = true ] || {
+  echo "the app's Info.plist does not open plain HTTP for 100.64.0.0/10" >&2; exit 1
+}
+if /usr/libexec/PlistBuddy -c "Print :NSAppTransportSecurity:NSAllowsArbitraryLoads" "$plist" >/dev/null 2>&1; then
+  echo "the app's Info.plist allows every plain HTTP load" >&2; exit 1
+fi
+
 codesign --force --deep --sign - "$app"
 codesign --verify --deep --strict "$app"
 codesign -dv "$app" 2>&1 | grep -q '^Signature=adhoc$' || { echo "the app is not signed ad-hoc" >&2; exit 1; }

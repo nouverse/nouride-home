@@ -16,6 +16,7 @@ import android.webkit.CookieManager
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
@@ -25,10 +26,12 @@ import android.widget.Toast
 import tech.nouverse.nouride.android.Nouride
 import tech.nouverse.nouride.android.R
 import tech.nouverse.nouride.android.server.Place
+import tech.nouverse.nouride.android.server.RemoteHost
 import tech.nouverse.nouride.android.signin.CallbackCatcher
 import tech.nouverse.nouride.android.signin.DeviceSignIn
 import tech.nouverse.nouride.android.signin.LocalDevice
 import tech.nouverse.nouride.android.signin.LoopbackSignIn
+import java.io.ByteArrayInputStream
 import kotlin.concurrent.thread
 
 /**
@@ -245,6 +248,13 @@ class DashboardActivity : Activity() {
       opening.visibility = View.GONE
       unreachable.visibility = View.VISIBLE
     }
+
+    /**
+     * Every request of the page, its frames, pictures and scripts included: plain HTTP is answered with nothing unless
+     * it goes to this phone or a private network (`RemoteHost.opens`), which Android no longer checks for the app.
+     */
+    override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
+      if (RemoteHost.opens(request.url.toString())) null else WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream(ByteArray(0)))
 
     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
       val url = request.url.toString()

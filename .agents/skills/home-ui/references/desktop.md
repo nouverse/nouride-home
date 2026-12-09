@@ -106,8 +106,10 @@ card.
 
 The address card is a round card in the app's look: "Nouride on another computer", "Type the address you open it at.",
 one field in DM Mono with `nouride.example.com` as its placeholder, then Connect and Cancel. What is wrong is said under
-the field, in its own sentence, Android's words: nothing typed, an `http://` address, something that is not an address,
-and an address nothing answers at, which Connect checks once ("Checking…"). While Nouride runs on this computer, the
+the field, in its own sentence, Android's words: nothing typed, an `http://` address that is not on a private network,
+something that is not an address, and an address nothing answers at, which Connect checks once ("Checking…"). An
+address opened unencrypted says so as it is typed, in a muted line of its own: "Not encrypted: use this on your own
+network or your tailnet." While Nouride runs on this computer, the
 card says first, on pink, that its server stops and its agents stop answering until the person switches back in
 Settings.
 
@@ -123,8 +125,8 @@ Nouride opens its dashboard at once, with no question first, unless the last ans
 once more, and shows the cat with Try again if it still does not answer (`place::remote_reply::asks_first`). With no
 answer yet, the dashboard's own page says whether it is reconnecting. The card: "Nouride is running"
 with the thumbs up, "Nouride isn't answering" with the unplugged cat and Try again, or "Nouride is on another computer",
-"Open it to sign in." with the waving cat when a page stands in front of it. Under the sentence, the address without
-`https://`, in DM Mono in a soft pill. Try again says "Reconnecting to Nouride", "Checking that the other computer
+"Open it to sign in." with the waving cat when a page stands in front of it. Under the sentence, the address as it is typed
+(`remote_host::shown`), in DM Mono in a soft pill. Try again says "Reconnecting to Nouride", "Checking that the other computer
 answers.", with the cat on its scooter and no button, until the answer is in and for at least a second, never the last
 answer or the waving cat with Open while it asks (`spec/remote-state.md`).
 

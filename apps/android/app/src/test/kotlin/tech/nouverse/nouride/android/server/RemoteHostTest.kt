@@ -1,7 +1,9 @@
 package tech.nouverse.nouride.android.server
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RemoteHostTest {
@@ -25,10 +27,9 @@ class RemoteHostTest {
   }
 
   @Test
-  fun `plain http is refused, and so is anything that is not an address`() {
-    // The app speaks cleartext to its own daemon on the loopback and to nothing else.
+  fun `plain http over the internet is refused, and so is anything that is not an address`() {
     assertNull(RemoteHost.base("http://nouride.example.com"))
-    assertNull(RemoteHost.base("http://192.168.50.20:18254"))
+    assertNull(RemoteHost.base("http://203.0.113.20:18254"))
     assertNull(RemoteHost.base("ftp://nouride.example.com"))
     assertNull(RemoteHost.base(""))
     assertNull(RemoteHost.base("   "))
@@ -61,6 +62,57 @@ class RemoteHostTest {
   fun `an address is shown without its scheme`() {
     assertEquals("nouride.example.com", RemoteHost.shown("https://nouride.example.com"))
     assertEquals("nouride.example.com:8443", RemoteHost.shown("https://nouride.example.com:8443"))
+  }
+
+  @Test
+  fun `http is taken to a private address, and a bare one is http`() {
+    assertEquals("http://192.168.0.20:18254", RemoteHost.base("http://192.168.0.20:18254"))
+    assertEquals("http://192.168.0.20:18254", RemoteHost.base("192.168.0.20:18254"))
+    assertEquals("http://100.101.102.103:18254", RemoteHost.base("100.101.102.103:18254"))
+    assertEquals("http://nouride.local:18254", RemoteHost.base("nouride.local:18254"))
+    assertEquals("http://[fd12:3456:789a::1]:18254", RemoteHost.base("http://[FD12:3456:789A:0:0:0:0:1]:18254"))
+    // https stays https when it is typed, and is shown whole, or typing it again would read as http.
+    assertEquals("https://192.168.0.20:8443", RemoteHost.base("https://192.168.0.20:8443"))
+    assertEquals("https://192.168.0.20:8443", RemoteHost.shown("https://192.168.0.20:8443"))
+    assertEquals("192.168.0.20:18254", RemoteHost.shown("http://192.168.0.20:18254"))
+  }
+
+  @Test
+  fun `an IPv6 address is written in its shortest form, an IPv4 tail as two groups`() {
+    assertEquals("http://[fd00::1]", RemoteHost.base("http://[fd00:0:0:0:0:0:0:1]"))
+    assertEquals("http://[fd00:0:1::1]", RemoteHost.base("http://[fd00:0:1:0:0:0:0:1]"))
+    assertEquals("http://[fd00:1:0:1:1:1:1:1]", RemoteHost.base("http://[fd00:1:0:1:1:1:1:1]"))
+    assertEquals("http://[fd00::c0a8:14]", RemoteHost.base("http://[fd00::192.168.0.20]"))
+    assertEquals("https://[::]", RemoteHost.base("https://[::]"))
+    assertEquals(RemoteHost.Read.NotAnAddress, RemoteHost.read("http://[fd00::1::2]"))
+    assertEquals(RemoteHost.Read.NotAnAddress, RemoteHost.read("http://[1:2:3:4:5:6:7:8:9]"))
+    assertEquals(RemoteHost.Read.NotAnAddress, RemoteHost.read("http://[fd00::12345]"))
+  }
+
+  /**
+   * Android allows cleartext for the whole app now (`network_security_config.xml` cannot name a range), so this is the
+   * gate: every request the app makes asks it before anything leaves the phone.
+   */
+  @Test
+  fun `plain http is opened only on a private network or this phone, https anywhere`() {
+    assertTrue(RemoteHost.opens("http://127.0.0.1:18254/dashboard/"))
+    assertTrue(RemoteHost.opens("http://192.168.0.20:18254/health"))
+    assertTrue(RemoteHost.opens("HTTP://10.0.0.5/dashboard/assets/app.js"))
+    assertTrue(RemoteHost.opens("http://100.101.102.103:18254/api/files/a.pdf?x=1"))
+    assertTrue(RemoteHost.opens("http://nouride.local/dashboard/"))
+    assertTrue(RemoteHost.opens("http://[fd12:3456:789a::1]:18254/health"))
+    assertTrue(RemoteHost.opens("https://nouride.example.com/health"))
+    assertTrue(RemoteHost.opens("https://203.0.113.20/"))
+    assertTrue(RemoteHost.opens("blob:http://192.168.0.20:18254/1b2c"))
+    assertTrue(RemoteHost.opens("data:text/plain,hello"))
+    assertFalse(RemoteHost.opens("http://nouride.example.com/health"))
+    assertFalse(RemoteHost.opens("http://203.0.113.20:18254/dashboard/"))
+    assertFalse(RemoteHost.opens("HTTP://example.org/pixel.gif"))
+    assertFalse(RemoteHost.opens("http://172.32.0.1/"))
+    assertFalse(RemoteHost.opens("http://[2001:db8::1]/"))
+    assertFalse(RemoteHost.opens("http://010.0.0.1/"))
+    assertFalse(RemoteHost.opens("http://"))
+    assertFalse(RemoteHost.opens("http:// not a url"))
   }
 
   @Test

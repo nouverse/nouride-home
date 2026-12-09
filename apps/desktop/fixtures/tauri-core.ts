@@ -14,6 +14,9 @@ export async function invoke<T>(command: string, args?: Record<string, unknown>)
       return (QR[String(args?.text)] ?? "") as T;
     case "logs":
       return LOGS as T;
+    // A stand-in for the pictures only; the rule is `place::remote_host`.
+    case "address_plain":
+      return /^(http:\/\/)?192\.168\.0\.\d+/.test(String(args?.typed)) as T;
     default:
       return undefined as T;
   }

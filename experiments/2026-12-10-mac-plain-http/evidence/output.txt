@@ -1,0 +1,67 @@
+# macOS 27.2.1 (arm64), Command Line Tools' swiftc, 2026-12-10. `-1022` is App Transport Security refusing the load
+# before any connection; -1001 (timed out), -1004 (could not connect) and -1009 (no route) are the network's own
+# answers, so App Transport Security let the load through. The same-network address is a Nouride's on the tester's own
+# network, its address removed. Port 9 is one nothing listens on. 100.100.100.100 is Tailscale's own address on the
+# tester's computer, which answers on port 80.
+== none
+http://<a Nouride on the same network, 10.x.x.x>/health status 200
+http://100.100.100.100/ error -1022
+http://127.0.0.1:18254/health error -1004
+http://example.com/ error -1022
+http://localhost:18254/health error -1004
+https://example.com/ status 200
+== local
+http://<a Nouride on the same network, 10.x.x.x>/health status 200
+http://100.100.100.100/ error -1022
+http://127.0.0.1:18254/health error -1004
+http://example.com/ error -1022
+http://localhost:18254/health error -1004
+https://example.com/ status 200
+== arbitrary
+http://<a Nouride on the same network, 10.x.x.x>/health status 200
+http://100.100.100.100/ status 200
+http://100.64.0.1:9/ error -1001
+http://169.254.1.1:9/ error -1001
+http://172.16.0.1:9/ error -1004
+http://192.168.0.1:9/ error -1004
+http://[fd12:3456:789a::1]:9/ error -1009
+http://[fe80::1]:9/ error -1009
+http://example.com/ status 200
+http://nouride.local:9/ error -1001
+http://somebox:9/ error -1004
+== cidr
+http://<a Nouride on the same network, 10.x.x.x>/health status 200
+http://100.100.100.100/ status 200
+http://100.64.0.1:9/ error -1001
+http://169.254.1.1:9/ error -1001
+http://172.16.0.1:9/ error -1004
+http://192.168.0.1:9/ error -1004
+http://[fd12:3456:789a::1]:9/ error -1009
+http://[fe80::1]:9/ error -1009
+http://example.com/ error -1022
+http://nouride.local:9/ error -1001
+http://somebox:9/ error -1004
+== oneip
+http://<a Nouride on the same network, 10.x.x.x>/health status 200
+http://100.100.100.100/ status 200
+http://100.64.0.1:9/ error -1022
+http://169.254.1.1:9/ error -1001
+http://172.16.0.1:9/ error -1004
+http://192.168.0.1:9/ error -1004
+http://[fd12:3456:789a::1]:9/ error -1009
+http://[fe80::1]:9/ error -1009
+http://example.com/ error -1022
+http://nouride.local:9/ error -1001
+http://somebox:9/ error -1004
+== webcontent
+http://<a Nouride on the same network, 10.x.x.x>/health status 200
+http://100.100.100.100/ error -1022
+http://100.64.0.1:9/ error -1022
+http://169.254.1.1:9/ error -1001
+http://172.16.0.1:9/ error -1004
+http://192.168.0.1:9/ error -1004
+http://[fd12:3456:789a::1]:9/ error -1009
+http://[fe80::1]:9/ error -1009
+http://example.com/ error -1022
+http://nouride.local:9/ error -1001
+http://somebox:9/ error -1004

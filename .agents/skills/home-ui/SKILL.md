@@ -28,7 +28,7 @@ computer).
 
 ## Shared by both
 
-- **The first question** is where Nouride should run: on this device, or another computer at an HTTPS address. What an
+- **The first question** is where Nouride should run: on this device, or another computer at its address (HTTPS, or plain HTTP on a private network or a tailnet). What an
   address may be is `spec/remote-address.md`, and what is wrong with one is said under the field in its own sentence,
   in the same words on both.
 - **The dashboard** opens inside the app, signed in; links outside Nouride go to the browser (`spec/link-policy.md`).

@@ -1,31 +1,75 @@
 # The address of a Nouride on another machine
 
-Both apps can open a Nouride that runs somewhere else instead of running their own: a computer at home reached through
-a Cloudflare tunnel, or any machine with an HTTPS address in front of it. A person is handed that address once and
-types it. Cases: `fixtures/remote-address.json`.
+Every app can open a Nouride that runs somewhere else instead of running its own: a computer at home reached through
+a Cloudflare tunnel, a machine on the same network or the same tailnet, or any machine with an HTTPS address in front
+of it. A person is handed that address once and types it. Cases: `fixtures/remote-address.json`.
 
 ## What is taken
 
-- With or without `https://`; a bare name means `https`, as a tunnel is https. The scheme is read in any case.
+- With `https://`, with `http://` for a private address (below), or with no scheme. The scheme is read in any case.
+- With no scheme, a private address means `http`: a Nouride on the same network has no certificate, and
+  `192.168.0.20:18254` is what a person is told. Any other name means `https`, as a tunnel is https.
 - Spaces around it and one trailing `/` are dropped.
-- A port is kept, except `443`, https's own: dropped, so the origin matches the links the dashboard writes.
+- A port is kept, except the scheme's own (`443` for https, `80` for http): dropped, so the origin matches the links
+  the dashboard writes.
 - The dashboard's own address (`/dashboard` or `/dashboard/`) pasted from a chat becomes the machine it is on.
-- The host is lower-cased. The result, the base, is `https://<host>[:<port>]`.
+- The host is lower-cased; an IPv6 address stands in brackets and is written in its shortest form (RFC 5952). The
+  result, the base, is `<scheme>://<host>[:<port>]`.
+
+## A private address
+
+Where `http` is taken, because what is sent stays on a network the person is on or inside a tailnet's own encryption:
+
+| What | Range |
+| --- | --- |
+| The same network | `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16` |
+| A tailnet (Tailscale) | `100.64.0.0/10` |
+| This device | `127.0.0.0/8`, `localhost`, `[::1]` |
+| A name the local network gives | a name ending `.local` |
+| IPv6's private ranges | `fc00::/7` (unique local), `fe80::/10` (link-local) |
+
+Nothing else is: not a name that happens to resolve to such an address (`http://box.tail1234.ts.net` is refused; the
+address it has in the tailnet is taken), and not `http://` to any other address.
+
+An IPv4 address is four plain numbers. What a browser would also read as one (`127.1`, `0x7f.0.0.1`, `010.0.0.1`,
+`2130706433`) is another machine than the one typed, and is not an address.
 
 ## What is refused, and how it is said
 
 Each refusal has its own sentence on screen, so `read` says why:
 
 - `empty`: nothing typed, or only spaces.
-- `plain_http`: `http://`. A dashboard reached over the network is a login, and a password on the wire. Said on its
-  own because a person fixes it by typing `https://`.
+- `plain_http`: `http://` to a machine that is not on a private network. A dashboard reached over the internet is a
+  login, and a password on the wire: "Over the internet Nouride Home only opens https:// addresses: your password
+  would travel unencrypted."
 - `not_an_address`: a space inside, another scheme, a path other than the dashboard's, a query, a fragment, no host,
-  a port outside 1 to 65535, more than 200 characters, or what a strict URI parser refuses.
+  a port outside 1 to 65535, more than 200 characters, another spelling of an IP address, an IPv6 address without its
+  brackets or with a zone, or what a strict URI parser refuses.
 
 ## Shown and opened
 
-`shown(base)` is the base without `https://`, as a person typed it. `dashboard(base)` is `<base>/dashboard/`, the same
-path as the device's own Nouride.
+`shown(base)` is how the address is shown and what the field is filled with: the shortest thing a person can type that
+reads as that address again. That is the base without its scheme, unless the scheme is not the one the bare address
+would be given: `https://192.168.0.20:8443` is shown whole, as `192.168.0.20:8443` typed again would be `http`.
+
+`plain(base)` is whether the address is opened unencrypted (`http`). While what is typed reads as such an address, the
+address screen says so under the field, in a line of its own and not as an error: "Not encrypted: use this on your own
+network or your tailnet."
+
+`dashboard(base)` is `<base>/dashboard/`, the same path as the device's own Nouride.
+
+## What each platform must allow
+
+Plain HTTP is something each platform lets an app do only when told, and none of them can be told "private addresses
+only" in the terms above, so the rule here is the gate and the platform's setting is as narrow as it can be made:
+
+- **Android** allows cleartext for the whole app (`network_security_config.xml` cannot name a range of addresses), and
+  the app asks `RemoteHost.opens` before every request it makes: the WebView's (`shouldInterceptRequest`), the
+  question to the other computer's `/health`, a download. `CleartextGateTest` holds each in place.
+- **macOS** (the desktop app) lets an app load plain HTTP from the same network, a `.local` name and the computer
+  itself with no setting, and refuses a tailnet's range like the internet. `apps/desktop/src-tauri/Info.plist` opens
+  that one range (`100.64.0.0/10`) and nothing wider (`experiments/2026-12-10-mac-plain-http`); the question to the
+  other computer's `/health` is the app's own client, which reads only an address the rule took.
 
 ## Where the apps differ
 

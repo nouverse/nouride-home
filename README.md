@@ -37,8 +37,9 @@ enough.</td>
 </tr>
 <tr>
 <td align="center"><img src="packages/ui-kit/src/mascot/pointing.webp" alt="" width="96"></td>
-<td><b>Or open the Nouride you already have.</b> Give the HTTPS address of a Nouride on another computer once, and the
-app opens its dashboard. Nothing runs on the device itself.</td>
+<td><b>Or open the Nouride you already have.</b> Give the address of a Nouride on another computer once (an HTTPS
+address, or its address on your own network or tailnet), and the app opens its dashboard. Nothing runs on the device
+itself.</td>
 </tr>
 <tr>
 <td align="center"><img src="packages/ui-kit/src/mascot/update.webp" alt="" width="96"></td>
@@ -70,7 +71,8 @@ versions) is written once in `spec/`, with cases both apps' tests read.
 An Android app for Nouride, two ways. The phone runs Nouride itself: choose **Run it on this phone** and Nouride runs
 on the phone, reachable from the phone itself and from other devices on the same Wi-Fi. No Termux, no terminal. Or the
 phone opens a Nouride that already runs on another computer: choose **Use Nouride on another computer** and give its
-HTTPS address once, a computer at home behind a Cloudflare tunnel being the usual one.
+address once: an HTTPS address (a computer at home behind a Cloudflare tunnel), or the address it has on the same
+Wi-Fi or tailnet (`192.168.0.20:18254`).
 
 The question is asked once, on the first screen of a phone without Nouride, and changed on More at any time. On another
 computer the app runs nothing of its own; the Debian and Nouride this phone may already hold stay where they are, so
@@ -85,8 +87,8 @@ choosing this phone again picks the install up as it was.
 - Keeps Nouride running from a foreground service, with the screen off, and starts it again if it stops on its own.
 - Shows whether Nouride is running and opens the dashboard inside the app; its Connect tab has a QR code and the
   address for opening Nouride on a tablet, a computer or another phone on the same Wi-Fi.
-- Opens a Nouride that runs on another computer instead, if that is what the person chooses: its dashboard, over the
-  HTTPS address that computer is reached at, with its own login page as the way in. Home says whether it answers. The
+- Opens a Nouride that runs on another computer instead, if that is what the person chooses: its dashboard, at the
+  address that computer is reached at, with its own login page as the way in. Home says whether it answers. The
   choice and the address are changed on More, either way.
 - Starts Nouride again after the phone restarts, once the phone has been unlocked (on some Xiaomi phones, once
   Autostart allows it).
@@ -104,9 +106,10 @@ not ask for it there.
 
 Limits: a 64-bit kernel is needed (Nouride has no 32-bit ARM build); a device with a 32-bit kernel says so on its
 first screen and can still open a Nouride on another computer. Sideloaded (not on Google Play: `targetSdk` is 28 on
-purpose, see `AGENTS.md`). Another computer is reached over HTTPS only: the app speaks plain HTTP to its own daemon on
-the loopback and to nothing else (`res/xml/network_security_config.xml`), and a dashboard on the open internet is a
-login, so a password on the wire is not offered.
+purpose, see `AGENTS.md`). Another computer is reached over HTTPS, or over plain HTTP at a private address only (the
+same network, a tailnet, a `.local` name: `spec/remote-address.md`): a dashboard on the open internet is a login, so a
+password on the wire is not offered. The app checks that itself before every request (`RemoteHost.opens`), as
+Android's own setting cannot name a range of addresses.
 
 ### Download
 
@@ -160,7 +163,8 @@ to tap it, or the install is refused.
 A desktop app for Nouride, two ways, as the Android app is. The computer runs Nouride itself: choose **Run it on this
 computer** and the app installs Nouride with the official installer and keeps it running, reachable from this
 computer and, when allowed, from other devices on the same network. Or the computer opens a Nouride that already runs
-somewhere else: choose **Use Nouride on another computer** and give its HTTPS address once.
+somewhere else: choose **Use Nouride on another computer** and give its address once, an HTTPS address or the one it
+has on the same network or tailnet.
 
 Its icon sits in the menu bar: the state in one line, Open Nouride (the dashboard, or the app itself while there is no
 dashboard to reach), Start or Stop Nouride server, a new version when one is ready, and Quit Nouride, which stops
