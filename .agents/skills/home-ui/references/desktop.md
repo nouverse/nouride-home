@@ -27,7 +27,7 @@ opening at its end, and Copy.
 A desktop window, not the phone's screen made wider: 980 × 640 when it opens, resizable down to 560 × 520
 (`apps/desktop/src-tauri/tauri.conf.json`, and `tauri.dev.conf.json` for the Dev build). On macOS the title bar is an overlay with
 the title hidden: the sidebar runs up under the window buttons and leaves them room, and a 32 px strip along the top
-moves the window (`data-tauri-drag-region`). Linux keeps its own title bar. Closing the window keeps the app in the menu
+moves the window (`data-tauri-drag-region`). Linux and Windows keep the system's own title bar. Closing the window keeps the app in the menu
 bar, and Nouride running.
 
 **Windows live while they are open, the dashboard's ten minutes longer.** Closing the app's window destroys it, and its
@@ -76,7 +76,7 @@ ever shown (`apps/desktop/tests/modals.test.ts` holds both).
 surface down the left: the cat on its disc and "Nouride Home" at the top (with a yellow Dev badge on the Dev build), then
 **Home**, **Connect**, **Versions and updates**, **Settings**, and **Technical Logs** set apart at the bottom. They are
 siblings: none opens "inside" another, so there is no Back between them. The open one sits in the soft lavender pill; a
-dot on Versions and updates says an update waits there. Cmd+1 to Cmd+5 open them in that order (Ctrl on Linux).
+dot on Versions and updates says an update waits there. Cmd+1 to Cmd+5 open them in that order (Ctrl on Linux and Windows).
 
 **Responsive**, from the window's width and the content's (`@container` on each page, Tailwind's container variants).
 The breakpoints and the sections are shared with the Android app's wide screens: `spec/layout.md`, its cases read by
@@ -117,6 +117,15 @@ The screen is one centred column: the waving cat, the question and its sentence,
 two big choice cards (an icon, the answer, one line under it: "Nouride Home installs it and keeps it running.", "Type the
 address of a Nouride you already have."), one under the other in a narrow window. The address card takes the answers'
 place in the same column; in Settings it opens as a section of the place's card, under the choice (below).
+
+**On Windows**, where Nouride does not run yet, the app opens a Nouride on another computer only. The first screen is
+the same question with the same two answers: **Run it on this computer** is still there, marked **Coming soon** in a
+small lavender pill, never hidden and never a dead grey button, and **Use Nouride on another computer** is the main
+one. Pressed, Run it on this computer starts nothing and says so under the answers, in one sentence: "Nouride will run
+on Windows in a later version.", with Use Nouride on another computer beside it as words to press. In Settings, This
+computer says the same sentence under the choice and changes nothing. Everything else is the other systems' remote
+mode: the address card, Home's card for the other computer, Connect, the dashboard's window. The code is there and
+has never been built or run on Windows (`home-contributing`, `references/desktop.md`).
 
 ## Home
 

@@ -10,12 +10,17 @@ export interface Press {
   asking: boolean;
   /** Nouride moves back to this computer. */
   chooseHere: boolean;
+  /** The sentence that says Nouride will run on this system in a later version is shown under the choice. */
+  soon: boolean;
 }
 
 /**
  * A press on the choice. Another computer opens the address section under it (nothing changes until Connect works);
- * This computer closes the section, and moves Nouride back here only when it runs elsewhere.
+ * This computer closes the section, and moves Nouride back here only when it runs elsewhere. On a system Nouride does
+ * not run on yet (`runsHere` false), This computer changes nothing and says it is coming.
  */
-export function pressPlace(place: Place | null, picked: Place): Press {
-  return picked === "remote" ? { asking: true, chooseHere: false } : { asking: false, chooseHere: place !== "here" };
+export function pressPlace(place: Place | null, picked: Place, runsHere: boolean): Press {
+  if (picked === "remote") return { asking: true, chooseHere: false, soon: false };
+  if (!runsHere) return { asking: false, chooseHere: false, soon: true };
+  return { asking: false, chooseHere: place !== "here", soon: false };
 }

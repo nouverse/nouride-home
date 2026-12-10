@@ -96,6 +96,13 @@ pub fn make_shim(shim: &Path, system_dirs: &[&str]) -> io::Result<usize> {
   Ok(links.len())
 }
 
+/// Nouride's installer is a shell script for macOS and Linux: on any other system there is no shim to make, and the
+/// setup that asks for one is never started there (`shared::platform`).
+#[cfg(not(unix))]
+pub fn make_shim(_shim: &Path, _system_dirs: &[&str]) -> io::Result<usize> {
+  Err(io::Error::new(io::ErrorKind::Unsupported, "Nouride's installer runs on macOS and Linux only"))
+}
+
 /// The installer's step heading in an output line (`▸ Fetching the release`, in bold), or `None` for any other line.
 pub fn heading(line: &str) -> Option<String> {
   let plain = strip_ansi(line);

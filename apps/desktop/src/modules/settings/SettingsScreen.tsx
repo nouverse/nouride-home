@@ -38,6 +38,7 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 /** Where Nouride runs, how the app looks, and turning Nouride off, on one page. */
 export function SettingsScreen({ s }: { s: Snapshot }) {
   const [asking, setAsking] = useState(false);
+  const [soon, setSoon] = useState(false);
   const [confirmOff, setConfirmOff] = useState(false);
   return (
     <div className="@container mx-auto flex w-full max-w-[720px] flex-col gap-6">
@@ -54,12 +55,18 @@ export function SettingsScreen({ s }: { s: Snapshot }) {
               { value: "remote", words: "place_remote" },
             ]}
             onPick={(v) => {
-              const press = pressPlace(s.place, v);
+              const press = pressPlace(s.place, v, s.runsHere);
               setAsking(press.asking);
+              setSoon(press.soon);
               if (press.chooseHere) ipc.chooseHere();
             }}
           />
         </div>
+        {soon && (
+          <p role="status" className="mt-3 text-sm text-base-content/75">
+            {t("where_here_soon_body")}
+          </p>
+        )}
         {asking && <AddressCard s={s} onClose={() => setAsking(false)} frame="section" />}
         {!asking && s.place === "remote" && s.address && (
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-base-300 pt-4">

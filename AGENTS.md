@@ -9,7 +9,8 @@ Nouride Home is three apps in one repository, with one version (`VERSION`):
 - **Desktop** (`apps/desktop`, `crates/`, `packages/ui-kit`, `tech.nouverse.nouride.home`): runs Nouride on this
   computer with the official installer and runs it under launchd while the app is open (Quit stops both), or opens a
   Nouride on another computer, and shows its dashboard in a window of its own, with a menu bar icon. Tauri v2 (Rust) with a React UI. macOS first;
-  Linux later. It mirrors the Android app in concept, features and words.
+  Linux later. It mirrors the Android app in concept, features and words. Its code for Windows is there, to open a
+  Nouride on another computer only, and has never been built or run on Windows.
 - **iOS** (`apps/ios`, `tech.nouverse.nouride.home`): opens a Nouride on another computer and runs none itself, as an
   iPhone cannot keep a server running. Swift, SwiftUI and a WKWebView, no third-party libraries. Built unsigned and
   walked in the simulator by CI; not released, and never run on a real iPhone yet.

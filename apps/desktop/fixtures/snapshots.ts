@@ -8,6 +8,7 @@ const running: Snapshot = {
   appName: "Nouride Home",
   appVersion: "0.1.0",
   dev: false,
+  runsHere: true,
   place: "here",
   address: null,
   lastAddress: null,
@@ -36,6 +37,23 @@ const running: Snapshot = {
   },
 };
 
+const remote: Snapshot = {
+  ...running,
+  place: "remote",
+  address: "nouride.example.com",
+  lastAddress: "nouride.example.com",
+  ours: false,
+  look: { mascot: "thumbs", tone: "good", words: "remote_running", action: "open", busy: false },
+  shareUrl: "https://nouride.example.com/dashboard/",
+  accessSwitch: false,
+  canTurnOff: false,
+  nourideVersion: "0.8.39",
+  nourideUpdate: null,
+  versionsDot: false,
+  versionsRow: null,
+  versions: { app: { ...card }, nouride: { ...card, version: null, words: "versions_nouride_remote", button: "none", label: null } },
+};
+
 export const SNAPSHOTS: Record<string, Snapshot> = {
   "first-run": { ...running, place: null, phase: "stopped", look: { mascot: "hello", tone: "calm", words: "off", action: "start", busy: false } },
   "setting-up": {
@@ -53,22 +71,11 @@ export const SNAPSHOTS: Record<string, Snapshot> = {
     versionsRow: null,
   },
   "home-here": running,
-  "home-remote": {
-    ...running,
-    place: "remote",
-    address: "nouride.example.com",
-    lastAddress: "nouride.example.com",
-    ours: false,
-    look: { mascot: "thumbs", tone: "good", words: "remote_running", action: "open", busy: false },
-    shareUrl: "https://nouride.example.com/dashboard/",
-    accessSwitch: false,
-    canTurnOff: false,
-    nourideVersion: "0.8.39",
-    nourideUpdate: null,
-    versionsDot: false,
-    versionsRow: null,
-    versions: { app: { ...card }, nouride: { ...card, version: null, words: "versions_nouride_remote", button: "none", label: null } },
-  },
+  "home-remote": remote,
+  // A system Nouride does not run on yet (Windows): the first answer is marked as coming, and only another computer
+  // can be the place.
+  "first-run-windows": { ...running, runsHere: false, place: null, phase: "stopped", look: { mascot: "hello", tone: "calm", words: "off", action: "start", busy: false } },
+  "home-remote-windows": { ...remote, runsHere: false },
   "home-off": {
     ...running,
     phase: "stopped",

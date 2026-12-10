@@ -248,6 +248,7 @@ impl App {
       app_name: self.build.name.to_owned(),
       app_version: env!("CARGO_PKG_VERSION").to_owned(),
       dev: self.build.dev,
+      runs_here: shared::platform::runs_here(),
       place,
       address: self.place().address(self.layout.installed()).map(|b| place::remote_host::shown(&b).to_owned()),
       last_address: self.place().last_address().map(|b| place::remote_host::shown(&b).to_owned()),
@@ -330,6 +331,8 @@ pub struct Snapshot {
   pub app_name: String,
   pub app_version: String,
   pub dev: bool,
+  /// Nouride runs on this system: "Run it on this computer" is the first setup, not "Coming soon".
+  pub runs_here: bool,
   pub place: Option<Where>,
   pub address: Option<String>,
   pub last_address: Option<String>,
