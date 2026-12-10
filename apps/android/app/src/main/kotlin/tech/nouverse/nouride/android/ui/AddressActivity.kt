@@ -107,7 +107,11 @@ class AddressActivity : Activity() {
     field.addTextChangedListener(object : TextWatcher {
       override fun beforeTextChanged(text: CharSequence?, start: Int, count: Int, after: Int) = Unit
       override fun onTextChanged(text: CharSequence?, start: Int, before: Int, count: Int) = Unit
-      override fun afterTextChanged(text: Editable?) = noteFor(text.toString())
+      override fun afterTextChanged(text: Editable?) {
+        // What was wrong was said of the address before (`spec/remote-address.md`).
+        say(null)
+        noteFor(text.toString())
+      }
     })
     noteFor(field.text.toString())
     problem = ui.text(14f, R.color.warn).apply { visibility = View.GONE }

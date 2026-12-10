@@ -55,7 +55,11 @@ export function AddressCard({ s, onClose, frame }: { s: Snapshot; onClose: () =>
         className="input mt-4 w-full font-mono"
         placeholder={t("where_address_hint")}
         value={typed}
-        onChange={(e) => setTyped(e.target.value)}
+        onChange={(e) => {
+          // What was wrong was said of the address before (spec/remote-address.md).
+          setError(null);
+          setTyped(e.target.value);
+        }}
         onKeyDown={(e) => e.key === "Enter" && !checking && connect()}
       />
       {plain && <p className="mt-2 text-sm text-base-content/75">{t("where_not_encrypted")}</p>}
