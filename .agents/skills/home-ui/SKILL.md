@@ -1,22 +1,24 @@
 ---
 name: home-ui
-description: The rules for everything a person sees in Nouride Home, on Android and on desktop, whose users are not technical - the first question (where Nouride runs), Home, Connect, More or Settings, Versions and updates, Technical Logs, the dashboard's window, the phone's notification and the computer's menu bar, buttons, errors and the words on them, in English; what is hidden by default (logs, paths, ports, process states) and where it goes instead; the cat, the colours and the type. Use when adding or changing a screen, a notification, a tray item, a button, a message or an error in either app, or reviewing one.
+description: The rules for everything a person sees in Nouride Home, on Android, on desktop and on iOS, whose users are not technical - the first question (where Nouride runs), Home, Connect, More or Settings, Versions and updates, Technical Logs, the dashboard's window, the phone's notification and the computer's menu bar, buttons, errors and the words on them, in English; what is hidden by default (logs, paths, ports, process states) and where it goes instead; the cat, the colours and the type. Use when adding or changing a screen, a notification, a tray item, a button, a message or an error in any of the apps, or reviewing one.
 ---
 
 # Nouride Home for people who are not technical
 
-Both apps are for the same person: someone who wants their phone or their computer to keep Nouride running, or to
+The apps are for the same person: someone who wants their phone or their computer to keep Nouride running, or to
 open the Nouride they have elsewhere, and who does not know what a log, a port or a process is and should not have to
 learn. If a screen needs one of those words to make sense, the screen is wrong, not the person.
 
-The two apps ask the same questions, in the same states, with the same sentences and the same cat. Each one's screens
-are in `references/`: read the page of the app you change, and the other one's when you change something both show.
+The apps ask the same questions, in the same states, with the same sentences and the same cat. Each one's screens
+are in `references/`: read the page of the app you change, and the others' when you change something they all show.
 
 - `references/android.md`: the phone. Three tabs (Home, Connect, More), or the desktop's sidebar on a wide screen (a
   tablet, a TV, a phone turned sideways), the address card, the notification, battery
   guidance, Xiaomi's Autostart.
 - `references/desktop.md`: the computer. A window with a sidebar (Home, Connect, Versions and updates, Settings,
   Technical Logs), its sizes, the menu bar, the dashboard's window.
+- `references/ios.md`: the iPhone. Two screens of its own, the address and Home, and the dashboard over Home: it
+  opens a Nouride on another computer and runs none.
 
 ## What both apps never show by default
 
@@ -48,10 +50,12 @@ computer).
 - Short sentences. What happened, then what to do. Never an error without a next step.
 - English only, whatever language the device is set to. No exclamation marks, no emoji, no jargon.
 - Every string lives in the app's one place for words (`res/values/strings.xml` on Android,
-  `packages/ui-kit/src/words.json` on desktop), never a literal in code.
+  `packages/ui-kit/src/words.json` on desktop, `apps/ios/Rules/Sources/NourideHomeRules/Words.swift` on iOS), never a
+  literal in code.
 
 ## Checking a change
 
 Read every new screen and message as someone who has never used a computer for work would. The state-to-words
 mappings are tested in both apps, so a new state cannot ship without words. Look at it in the light and the dark
-theme, on a real phone, or a real Mac or the desktop's fixture build, and say in the change which you did.
+theme, on a real phone, or a real Mac or the desktop's fixture build, or for the iOS app in the stills its walk keeps
+by day and by night, and say in the change which you did.

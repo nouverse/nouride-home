@@ -1,7 +1,8 @@
 # The dashboard's window: which links stay, Back, and the way back to Nouride Home
 
-Both apps show Nouride's dashboard in a window of their own (Android's WebView, the desktop's WebKit window). What
-that window opens itself, what Back does there, and what "Back to Nouride Home" does, is the same rule on both.
+Every app shows Nouride's dashboard in a window of its own (Android's WebView, the desktop's WebKit window, the iOS
+app's web view). What that window opens itself, what Back does there, and what "Back to Nouride Home" does, is the
+same rule on each.
 Cases: `fixtures/link-policy.json`.
 
 ## The mark
@@ -99,3 +100,9 @@ shown as the cat and Try again. A picture or a script that failed is the page's.
 No case differs today. The desktop's `new_window` (a page that asks for a new window) has no Android counterpart in
 `LinkPolicy` (Android's `onCreateWindow` does it), so it stays in the crate's own tests. So do Forward, `ways`,
 `side_button` and `own_page_loads`: a phone has one Back, the system's, and no menu.
+
+An iPhone has no Back of its own at all: the dashboard's two links are the ways out, and the swipe from the screen's
+edge, which is WebKit's and asks no one, is switched on only while `back_inside` says Back would stay inside the
+dashboard (`Dashboard.moved`). While the dashboard opens, and over the cat when Nouride does not answer, the
+screen carries "Back to Nouride Home" itself, which leaves without asking, as `leave` says for a dashboard that is
+not shown.

@@ -1,0 +1,4 @@
+NourideHome.xcodeproj/
+.build/
+build/
+*.xcresult
