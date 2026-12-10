@@ -34,6 +34,9 @@ tauri-plugin-updater = "2.14.1"
 tauri-plugin-deep-link = "2.6.3"
 tauri-plugin-dialog = "2.8.4"
 qrcode = { version = "0.14.1", default-features = false, features = ["svg"] }
+
+# The user's number, for launchd (`main.rs`).
+[target.'cfg(unix)'.dependencies]
 libc = "0.2"
 
 # WebKit's own bindings, for the dashboard window's history (`windows/history.rs`), AppKit's and the main queue's for

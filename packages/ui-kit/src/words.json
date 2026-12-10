@@ -160,6 +160,8 @@
   "dev_badge": "Dev",
   "update_waiting": "An update is waiting",
   "where_here_body": "Nouride Home installs it and keeps it running.",
+  "where_here_soon": "Coming soon",
+  "where_here_soon_body": "Nouride will run on Windows in a later version.",
   "where_remote_body": "Type the address of a Nouride you already have.",
   "facts_versions": "Versions",
   "versions_row_nouride": "Nouride {nouride}",

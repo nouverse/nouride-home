@@ -41,6 +41,8 @@ export interface Snapshot {
   appName: string;
   appVersion: string;
   dev: boolean;
+  /** Nouride runs on this system. Where it does not yet (Windows), "Run it on this computer" says it is coming. */
+  runsHere: boolean;
   /** `null` until the first question is answered. */
   place: Place | null;
   /** The other computer's address as a person reads it (no `https://`), or `null`. */

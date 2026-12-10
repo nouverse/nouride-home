@@ -64,7 +64,11 @@ fn main() {
       let data = tauri_app.path().app_data_dir()?;
       let home = tauri_app.path().home_dir()?;
       // SAFETY: getuid has no preconditions and cannot fail.
+      #[cfg(unix)]
       let uid = unsafe { libc::getuid() };
+      // Windows numbers no user, and nothing there asks launchd about one: Nouride does not run on it yet.
+      #[cfg(target_os = "windows")]
+      let uid = 0;
       let app = Arc::new(App::new(build, Layout::new(&data), uid, &home));
       applog::write(&app.layout.app_log(), &format!("{} {} started", build.name, env!("CARGO_PKG_VERSION")));
       // Up to 0.2.2 Nouride's plist was where launchd loads it at every login, without the app: it moves into the

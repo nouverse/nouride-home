@@ -22,8 +22,12 @@ pub fn state(app: AppState) -> Snapshot {
 
 /// "Run it on this computer": a Nouride already answering on this build's port is used rather than a second one;
 /// otherwise the first setup starts at once (the press is the person asking for it). Either way, from another
-/// computer, this computer's own Nouride comes back as it was.
+/// computer, this computer's own Nouride comes back as it was. Nothing on a system Nouride does not run on, where the
+/// screens say it is coming and never ask for this.
 pub fn here_now(handle: &AppHandle, app: &Arc<App>, version: Option<String>) {
+  if !shared::platform::runs_here() {
+    return;
+  }
   let _ = app.place().here();
   applog::write(&app.layout.app_log(), "place: this computer");
   if app.ours() {

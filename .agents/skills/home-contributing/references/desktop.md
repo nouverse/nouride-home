@@ -49,6 +49,25 @@ logic in `crates/`, the shared look in `packages/ui-kit`. The rules both apps sh
    `updates::stall` restarts a stuck download. The app's own: `tauri-plugin-updater` against this repository's
    Releases.
 
+## Windows: the code, not yet a build
+
+Nouride does not run on Windows (it is built for macOS and Linux), so the app there is remote only, and one rule
+says so: `shared::platform::runs_nouride`. `place::answer` never gives "this computer" where it is false, whatever
+was stored or is on disk, so nothing that follows from that answer runs: no setup, no LaunchAgent, no login item.
+`commands::here_now` returns at once, and the screens are told through the snapshot's `runsHere` (`WhereScreen`,
+`hereAnswer.ts`, `placeChoice.ts`: "Coming soon").
+
+What is only Windows' is behind `cfg`: the user's number for launchd (`main.rs`, `libc` is a Unix dependency), and
+`daemon::installer::make_shim`, which has nothing to make where there is no shell.
+
+**It has never been built or run on Windows.** There is no workflow, no installer and no release asset for it. On
+Linux, with a toolchain that has the target, `cargo check --target x86_64-pc-windows-msvc` passes for `shared`,
+`place`, `service`, `looks`, `link-policy` and `downloads`; `daemon`, `updates` and the binary stop at `ring`'s build
+script, which needs Microsoft's compiler, so their Windows code is unchecked. Not looked at for Windows at all: the
+menu bar's icon and menu, the app's own update, opening at login, the dashboard window's Back and Forward
+(`windows/history.rs` reads no history outside macOS, so Back asks at once), deep links, and where the app keeps its
+files.
+
 ## Builds
 
 `shared::Build` holds every name and number that differs between the release and the Dev build: the bundle id, the

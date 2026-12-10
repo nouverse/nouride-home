@@ -19,7 +19,7 @@ impl Store {
 
   /// `None` until the person has chosen, and only on a computer the app has not installed Nouride on yet.
   pub fn where_(&self, installed_here: bool) -> Option<Where> {
-    crate::answer(self.prefs.get(WHERE).as_deref(), installed_here)
+    crate::answer(self.prefs.get(WHERE).as_deref(), installed_here, shared::platform::runs_here())
   }
 
   /// The other computer's address, or `None` while Nouride lives here.

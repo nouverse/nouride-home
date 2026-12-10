@@ -3,6 +3,7 @@
 
 pub mod build;
 pub mod health;
+pub mod platform;
 pub mod prefs;
 pub mod state;
 pub mod version;
