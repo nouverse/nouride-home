@@ -56,6 +56,10 @@ would be given: `https://192.168.0.20:8443` is shown whole, as `192.168.0.20:844
 address screen says so under the field, in a line of its own and not as an error: "Not encrypted: use this on your own
 network or your tailnet."
 
+What is wrong with an address (a refusal above, or nothing answering there) is said once Connect is pressed, and only
+while the address stays as it was: a change to what is typed takes it away, so a refusal of the address before is never
+shown beside the note for the new one.
+
 `dashboard(base)` is `<base>/dashboard/`, the same path as the device's own Nouride.
 
 ## What each platform must allow

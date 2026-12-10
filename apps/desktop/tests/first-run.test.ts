@@ -25,3 +25,10 @@ test("pressed, it says so in one sentence and offers the other answer", () => {
   const said = screen.slice(screen.indexOf('t("where_here_soon_body")'));
   expect(said.slice(0, 200)).toContain('t("where_remote")');
 });
+
+test("what was wrong with an address leaves as soon as the address is changed", () => {
+  const card = readFileSync(join(import.meta.dir, "../src/modules/first-run/AddressCard.tsx"), "utf8");
+  const typing = card.slice(card.indexOf("onChange={(e) =>"), card.indexOf("onKeyDown="));
+  expect(typing).toContain("setError(null)");
+  expect(typing).toContain("setTyped(e.target.value)");
+});
