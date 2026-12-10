@@ -157,6 +157,20 @@ jobs:
           echo "signing: $mode"
           echo "mode=$mode" >> "$GITHUB_OUTPUT"
 
+      - name: Apple's notary service takes the key
+        # Before the build, which takes most of the job: a key Apple refuses fails here, not after it.
+        if: steps.signing.outputs.mode == 'developer-id'
+        env:
+          MACOS_NOTARY_API_KEY_P8_B64: ${{ secrets.MACOS_NOTARY_API_KEY_P8_B64 }}
+          MACOS_NOTARY_API_KEY_ID: ${{ secrets.MACOS_NOTARY_API_KEY_ID }}
+          MACOS_NOTARY_API_ISSUER_ID: ${{ secrets.MACOS_NOTARY_API_ISSUER_ID }}
+        run: |
+          key="$RUNNER_TEMP/notary-key-check.p8"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$MACOS_NOTARY_API_KEY_P8_B64" | base64 -D > "$key"
+          chmod 600 "$key"
+          xcrun notarytool history --key "$key" --key-id "$MACOS_NOTARY_API_KEY_ID" --issuer "$MACOS_NOTARY_API_ISSUER_ID" > /dev/null
+
       - name: Rust
         # rust-toolchain.toml's channel, installed by rustup on its first use, with both of the Mac's architectures.
         run: |
