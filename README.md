@@ -55,7 +55,9 @@ at the computer. Logs and the rest live on one screen of their own, Technical Lo
 
 ## Two apps, one release
 
-Android and desktop live in this repository with one version (`VERSION`): a release `vX.Y.Z` is both.
+Android and desktop live in this repository with one version (`VERSION`): a release `vX.Y.Z` is both. An iOS app
+(`apps/ios`, Swift) is here too, for opening a Nouride on another computer from an iPhone: it is built unsigned and
+walked in the simulator on every change, and is in no release yet, as a build an iPhone installs has to be signed.
 
 | | Android | Desktop |
 | --- | --- | --- |
@@ -63,8 +65,8 @@ Android and desktop live in this repository with one version (`VERSION`): a rele
 | Status | Released (0.2.1) for phones; Android TV on `main`, not released yet | macOS 13 or later, Apple silicon and Intel in one app; part of every release from 0.2.3 |
 | Download | [nouride-home.apk](https://github.com/nouverse/nouride-home/releases/latest/download/nouride-home.apk), the newest release's | [nouride-home-macos.dmg](https://github.com/nouverse/nouride-home/releases/latest/download/nouride-home-macos.dmg), the newest release's, or `brew install --cask nouverse/tap/nouride-home` |
 
-What both do the same way (the address of another computer, which links stay in the dashboard's window, release
-versions) is written once in `spec/`, with cases both apps' tests read.
+What the apps do the same way (the address of another computer, which links stay in the dashboard's window, release
+versions) is written once in `spec/`, with cases each app's tests read.
 
 ## Android
 
@@ -293,8 +295,9 @@ contributing skill).
 | `crates/link-policy/` | What stays in the dashboard's window, and Back |
 | `crates/looks/` | Each state's sentence, cat and button, as keys into the words |
 | `packages/ui-kit/` | Colours, fonts, the cat's poses, shared React pieces, the words |
-| `spec/` | The behaviour both apps share, and the fixtures both test suites read |
-| `assets/` | Icons and brand, the source for both apps |
+| `apps/ios/` | The iOS app: its rules as a Swift package (`Rules/`), its screens (`App/`), the walk in the simulator (`UITests/`, `e2e/`), and `project.yml`, from which `make-project` writes the Xcode project |
+| `spec/` | The behaviour the apps share, and the fixtures every test suite reads |
+| `assets/` | Icons and brand, the source for every app |
 | `scripts/` | The Android toolchain, proot and rootfs builds, `assets.lock`, the release certificate; the desktop's Mac scripts and icons; `bump-version` |
 | `experiments/` | What was tried and measured on real phones and computers, a folder per run |
 

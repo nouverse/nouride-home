@@ -1,9 +1,10 @@
 # A file downloaded from the dashboard
 
-Both apps show Nouride's dashboard inside a window of their own, and the dashboard's Download buttons (a file in
+Every app shows Nouride's dashboard inside a window of its own, and the dashboard's Download buttons (a file in
 System → Files, a chat's attachment, a reply's "Download all") hand the window a file to keep. A browser would keep it
-in its own list of downloads; the apps put it in the person's Downloads folder themselves, under its own name, and say
-so in a line. Cases: `fixtures/downloads.json`.
+in its own list of downloads; the Android and desktop apps put it in the person's Downloads folder themselves, under
+its own name, and say so in a line. An iPhone has no Downloads folder an app writes to: the iOS app hands the file,
+under the same name, to the share sheet, where the person says where it goes. Cases: `fixtures/downloads.json`.
 
 ## Which downloads are kept
 
@@ -49,3 +50,7 @@ file's own name, where it would look whole. A download cancelled half way is one
 - Two downloads of one address at once (the same file pressed twice) on the desktop: WebKit says which ended only by
   its address, so which of the two failed cannot be told, and a failed one is left in Downloads rather than remove a
   file that may be the other's. Android writes each download itself and always knows which failed.
+- iOS has `source` and `name` and no rule for a second copy (`numbered`, `free`): the file is fetched into a folder
+  of its own in the app's temporary files and handed to the share sheet, and whatever takes it there (Files, another
+  app) names a second copy itself. The copy in the temporary folder is removed when the sheet closes, and a download
+  that fails leaves nothing. Its suite reads the `source` and `name` cases.

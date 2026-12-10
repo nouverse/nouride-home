@@ -70,6 +70,13 @@ only" in the terms above, so the rule here is the gate and the platform's settin
   itself with no setting, and refuses a tailnet's range like the internet. `apps/desktop/src-tauri/Info.plist` opens
   that one range (`100.64.0.0/10`) and nothing wider (`experiments/2026-12-10-mac-plain-http`); the question to the
   other computer's `/health` is the app's own client, which reads only an address the rule took.
+- **iOS** is told the same as macOS, in `apps/ios/Info.plist`: that one range and nothing wider, which
+  `WordsTests` holds in place. The app asks `RemoteHost.opens` before its question to `/health`, before the first
+  page, and for every page and frame the web view opens (`Dashboard.policy`). WebKit hands an app no say over a
+  page's pictures and scripts, so for those iOS's own refusal of plain HTTP is the gate. The walk in the simulator
+  opens the stand-in over plain HTTP at the loopback, at an address on a private network and at one in the
+  tailnet's range (`.github/workflows/ios.yml`); on a real iPhone, where iOS also asks the person once before an
+  app reaches the local network, it has not been run.
 
 ## Where the apps differ
 

@@ -1,8 +1,9 @@
 # What Home says about Nouride on another computer
 
 With Nouride on another computer, Home's one card and one button follow what that computer's `/health` last answered
-(`remote-address.md` names the address, `RemoteReply` / `place::remote_reply` read the answer), and whether the person
-has just asked again. Cases: `fixtures/remote-state.json`.
+(`remote-address.md` names the address, `RemoteReply` / `place::remote_reply` read the answer; an iPhone runs no
+Nouride of its own, so this is the iOS app's whole Home), and whether the person has just asked again. Cases:
+`fixtures/remote-state.json`.
 
 - **Not asked yet** (the app has just opened, or a new address was just taken): "Nouride is on another computer",
   "Checking that it answers.", the waving cat, and Open, so the dashboard is never held back by the question.

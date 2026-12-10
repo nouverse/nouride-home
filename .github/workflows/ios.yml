@@ -1,0 +1,142 @@
+# The iOS app (apps/ios), on a change that can affect it: its own code, the behaviour the apps share in spec/ (its
+# rules' tests read the same cases), VERSION, and the two things it takes from the Android app, the fonts and the
+# words its own are held to.
+# The rules are plain Swift and are tested on Linux first, which says within a minute what a Mac says after ten. The
+# app itself needs Xcode: it is built unsigned for an iPhone, then walked in the simulator against a stand-in Nouride,
+# with a still of each screen kept as the run's artifact. Nothing here is attached to a release: that waits for a
+# signed build.
+name: iOS
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/ios/**"
+      - "spec/**"
+      - "VERSION"
+      - "apps/android/app/src/main/assets/fonts/**"
+      - "apps/android/app/src/main/res/values/strings.xml"
+      - ".github/workflows/ios.yml"
+  pull_request:
+    paths:
+      - "apps/ios/**"
+      - "spec/**"
+      - "VERSION"
+      - "apps/android/app/src/main/assets/fonts/**"
+      - "apps/android/app/src/main/res/values/strings.xml"
+      - ".github/workflows/ios.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  rules:
+    runs-on: ubuntu-24.04
+    container: swift:6.4
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: The shared rules
+        run: swift test --package-path apps/ios/Rules
+
+  app:
+    # Apple silicon, GitHub's own runner, with Xcode and its simulators.
+    runs-on: macos-15
+    timeout-minutes: 45
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      PROJECT: apps/ios/NourideHome.xcodeproj
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: The Xcode project
+        run: |
+          xcodebuild -version
+          brew install xcodegen
+          apps/ios/make-project
+
+      - name: The shared rules, on Apple's own Foundation
+        run: swift test --package-path apps/ios/Rules
+
+      - name: An unsigned build for an iPhone
+        run: |
+          xcodebuild build -quiet -project "$PROJECT" -scheme NourideHome -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/iphone" CODE_SIGNING_ALLOWED=NO
+          ls "$RUNNER_TEMP/iphone/Build/Products/Release-iphoneos/NourideHome.app"
+
+      - name: A simulator
+        # An iPhone of the newest iOS this Xcode has simulators for.
+        run: |
+          udid="$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          by_runtime = json.load(sys.stdin)["devices"]
+          phones = {r: [d for d in ds if d["name"].startswith("iPhone")] for r, ds in by_runtime.items() if ".iOS-" in r}
+          newest = max((r for r in phones if phones[r]), key=lambda r: [int(n) for n in r.split(".iOS-")[1].split("-")])
+          print(phones[newest][0]["udid"])
+          ')"
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl list devices booted
+          echo "SIMULATOR=$udid" >> "$GITHUB_ENV"
+
+      - name: A stand-in Nouride
+        # On every address of the runner: its loopback, its own address on GitHub's private network, and one in a
+        # tailnet's range (100.64.0.0/10) given to the loopback for this run, so the walk opens plain HTTP at each
+        # kind of private address the app takes.
+        run: |
+          sudo ifconfig lo0 alias 100.64.0.1 netmask 255.255.255.255
+          lan="$(ipconfig getifaddr en0)"
+          python3 -u apps/ios/e2e/stand-in.py 18254 > "$RUNNER_TEMP/stand-in.log" 2>&1 &
+          # And one that answers as a tunnel whose computer is off.
+          python3 -u apps/ios/e2e/stand-in.py 18255 off > "$RUNNER_TEMP/stand-in-off.log" 2>&1 &
+          # A runner that has just started a simulator can take a while to start anything else.
+          for address in 127.0.0.1 "$lan" 100.64.0.1; do
+            for second in $(seq 90); do
+              if curl -sf -o /dev/null "http://$address:18254/health"; then continue 2; fi
+              sleep 1
+            done
+            echo "the stand-in does not answer at $address"
+            cat "$RUNNER_TEMP/stand-in.log"
+            exit 1
+          done
+          echo "PRIVATE=$lan:18254,100.64.0.1:18254" >> "$GITHUB_ENV"
+
+      - name: The app in the simulator
+        env:
+          TEST_RUNNER_STAND_IN: 127.0.0.1:18254
+          TEST_RUNNER_OFF: 127.0.0.1:18255
+          TEST_RUNNER_SHOTS: ${{ runner.temp }}/screens/day
+        run: |
+          TEST_RUNNER_PRIVATE="$PRIVATE" xcodebuild test -project "$PROJECT" -scheme NourideHome \
+            -destination "id=$SIMULATOR" -derivedDataPath "$RUNNER_TEMP/simulator" -resultBundlePath "$RUNNER_TEMP/walk.xcresult"
+
+      - name: The same screens at night
+        env:
+          TEST_RUNNER_STAND_IN: 127.0.0.1:18254
+          TEST_RUNNER_OFF: 127.0.0.1:18255
+          TEST_RUNNER_SHOTS: ${{ runner.temp }}/screens/night
+        run: |
+          xcrun simctl ui "$SIMULATOR" appearance dark
+          xcodebuild test-without-building -project "$PROJECT" -scheme NourideHome -destination "id=$SIMULATOR" \
+            -derivedDataPath "$RUNNER_TEMP/simulator" \
+            -only-testing:NourideHomeUITests/WalkTests/testTheAddressScreenHomeAndTheDashboard \
+            -only-testing:NourideHomeUITests/WalkTests/testAComputerThatDoesNotAnswer
+
+      - name: Keep the screens
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-screens
+          path: ${{ runner.temp }}/screens
+          if-no-files-found: error
+
+      - name: Keep what the walk recorded when it failed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-walk
+          path: |
+            ${{ runner.temp }}/walk.xcresult
+            ${{ runner.temp }}/stand-in.log
+          if-no-files-found: ignore

@@ -37,3 +37,6 @@ Downloads and Share still take it. A file that did not arrive says so, with Try 
 - **The desktop** has no rule of its own here, and no code: its WebKit window draws a PDF the dashboard opens, in the
   window, where Back and ⌘[ leave it ([link-policy.md](link-policy.md)); a PDF the dashboard downloads is kept in
   Downloads like any file. The fixture is read by the Android suite alone.
+- **iOS** is as the desktop: its web view draws a PDF the dashboard opens, a new tab included. An iPhone has no
+  Back of its own and the PDF's page none of the dashboard's, so the app draws a bar with Back over a file, and the
+  swipe from the screen's edge leaves it too. A PDF the dashboard downloads goes to the share sheet like any file.

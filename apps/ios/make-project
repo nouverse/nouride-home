@@ -1,0 +1,10 @@
+#!/bin/sh
+# Writes NourideHome.xcodeproj from project.yml with XcodeGen (`brew install xcodegen`), at the repository's one
+# version: VERSION as the app's version, and the number the Android app builds from it as its build.
+set -eu
+cd "$(dirname "$0")"
+version="$(cat ../../VERSION)"
+IFS=. read -r major minor patch <<EOT
+$version
+EOT
+NOURIDE_HOME_VERSION="$version" NOURIDE_HOME_BUILD="$((major * 1000000 + minor * 1000 + patch))" xcodegen generate --spec project.yml

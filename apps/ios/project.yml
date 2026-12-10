@@ -1,0 +1,57 @@
+# The iOS app's Xcode project, written by XcodeGen from this file (./make-project): the project itself is not kept in
+# the repository, as a .pbxproj is thousands of lines nobody reads and every added file changes it. The version is
+# VERSION's, handed in by make-project.
+name: NourideHome
+options:
+  bundleIdPrefix: tech.nouverse.nouride
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+packages:
+  NourideHomeRules:
+    path: Rules
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: ${NOURIDE_HOME_VERSION}
+    CURRENT_PROJECT_VERSION: ${NOURIDE_HOME_BUILD}
+targets:
+  NourideHome:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+      # The dashboard's type, the files the Android app carries, with their licences.
+      - path: ../android/app/src/main/assets/fonts
+        buildPhase: resources
+    dependencies:
+      - package: NourideHomeRules
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: tech.nouverse.nouride.home
+        INFOPLIST_FILE: Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        # An iPhone app: an iPad runs it as one.
+        TARGETED_DEVICE_FAMILY: "1"
+  NourideHomeUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: UITests
+    dependencies:
+      - target: NourideHome
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: tech.nouverse.nouride.home.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: NourideHome
+schemes:
+  NourideHome:
+    build:
+      targets:
+        NourideHome: all
+        NourideHomeUITests: [test]
+    test:
+      targets:
+        - NourideHomeUITests

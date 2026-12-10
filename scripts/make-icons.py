@@ -12,6 +12,10 @@ corner, cut out of the head with a clear ring so it reads as a badge at menu bar
 Android TV's launcher shows an app by its banner, 320x180 at xhdpi: the cat's head on its lavender at the left and the
 app's name in Fredoka, ink on lavender; the Dev build's on yellow, with its own name.
 
+An iPhone cuts an icon's corners itself and takes no transparency, so the iOS app's is the whole square in lavender
+with the cat's head in its middle. Its asset catalogue takes no WebP, so the cat's head and poses are written there as
+PNG from the Android app's.
+
 Run from the repository's root: python3 scripts/make-icons.py, then `bunx tauri icon` on each source (README).
 """
 import math
@@ -150,6 +154,24 @@ def tv_banner(color: str, name: str, out: str) -> None:
     banner.convert("RGB").resize(BANNER, Image.LANCZOS).save(out)
 
 
+IOS_ASSETS = "apps/ios/App/Assets.xcassets"
+ANDROID_PICTURES = "apps/android/app/src/main/res/drawable-nodpi"
+
+
+def ios_icon(color: str, out: str) -> None:
+    icon = Image.new("RGBA", (CANVAS, CANVAS), color)
+    cat = Image.open("assets/icon_cat.webp").convert("RGBA")
+    size = int(CANVAS * 0.74)
+    cat = cat.resize((size, size), Image.LANCZOS)
+    icon.alpha_composite(cat, ((CANVAS - size) // 2, (CANVAS - size) // 2))
+    icon.convert("RGB").save(out)
+
+
+def ios_pictures() -> None:
+    for name in ("icon_cat", "mascot_hello", "mascot_ride", "mascot_thumbs", "mascot_unplugged"):
+        Image.open(f"{ANDROID_PICTURES}/{name}.webp").convert("RGBA").save(f"{IOS_ASSETS}/{name}.imageset/{name}.png")
+
+
 if __name__ == "__main__":
     tv_banner(RELEASE, "Nouride Home", "apps/android/app/src/main/res/drawable-xhdpi/banner.png")
     tv_banner(DEV, "Nouride Home Dev", "apps/android/app/src/debug/res/drawable-xhdpi/banner.png")
@@ -159,4 +181,6 @@ if __name__ == "__main__":
     tray_icon("apps/desktop/src-tauri/icons-dev/tray.png", 44, dev=True)
     helmet_tray_icon("apps/desktop/src-tauri/icons/tray-helmet.png", 44)
     helmet_tray_icon("apps/desktop/src-tauri/icons-dev/tray-helmet.png", 44, dev=True)
+    ios_icon(RELEASE, f"{IOS_ASSETS}/AppIcon.appiconset/icon.png")
+    ios_pictures()
     print("icons written")
