@@ -69,6 +69,18 @@ test("the certificate is imported only for a Developer ID build, and its keychai
   expect(removes).toContain("notary-key.p8");
 });
 
+test("a Developer ID build asks Apple's notary service about its key before it builds, and keeps no copy of it", () => {
+  const mac = job("mac");
+  const from = mac.indexOf("- name: Apple's notary service takes the key");
+  expect(from).toBeGreaterThan(-1);
+  const step = mac.slice(from, mac.indexOf("- name:", from + 1));
+  expect(step).toContain("if: steps.signing.outputs.mode == 'developer-id'");
+  expect(step).toContain("xcrun notarytool history");
+  expect(step).toContain("trap 'rm -f \"$key\"' EXIT");
+  expect(from).toBeLessThan(mac.indexOf("tauri build"));
+  for (const name of SECRETS.filter((one) => one.startsWith("MACOS_NOTARY"))) expect(step).toContain(`${name}: \${{ secrets.${name} }}`);
+});
+
 test("the Mac app is one build for Apple silicon and Intel", () => {
   const mac = job("mac");
   expect(mac).toContain("rustup target add aarch64-apple-darwin x86_64-apple-darwin");

@@ -110,8 +110,9 @@ How the app is signed follows the repository's secrets, asked once before the bu
 - **None of the five: ad-hoc** (`codesign --force --deep -s -`), not notarized. Every release so far. A quarantined
   copy is stopped at its first opening (Privacy & Security, Open Anyway), so the cask clears the attribute in
   `postflight_steps`; Homebrew removed `--no-quarantine` in 6.0.14.
-- **All five: Developer ID.** `scripts/mac-identity.sh` imports the certificate into a keychain made for the run and
-  removed after it, whatever happened. `package-mac.sh` signs with it, the hardened runtime and a timestamp, sends the
+- **All five: Developer ID.** Before the build, `notarytool history` asks Apple's notary service whether it takes the
+  API key, so a key it refuses stops the job in seconds. `scripts/mac-identity.sh` imports the certificate into a
+  keychain made for the run and removed after it, whatever happened. `package-mac.sh` signs with it, the hardened runtime and a timestamp, sends the
   app to Apple's notary service (`notarytool submit --wait`, an answer other than Accepted fails with Apple's log),
   staples it, makes the disk image, signs, notarizes and staples that too, and asks Gatekeeper what it would say
   (`spctl --assess`). The cask is written without the quarantine step and the notes without the first opening.
