@@ -4,9 +4,12 @@
 #
 #   scripts/mac-cask.sh 0.2.3 <the .dmg's sha256> adhoc|developer-id > Casks/nouride-home.rb
 #
-# The app is one universal build (Apple silicon and Intel), so the cask names no architecture. An ad-hoc build is not
-# notarized, and macOS refuses a quarantined copy of it: the cask clears the attribute after installing. A build
-# signed with a Developer ID and notarized opens as it is, and keeps the attribute.
+# The app is one universal build (Apple silicon and Intel), so the cask names no architecture. It updates itself from
+# this repository's releases (tauri-plugin-updater), so the cask says `auto_updates true`: `brew upgrade` leaves it
+# to the app instead of putting an older copy back over an update the app has already made (a cask named on the
+# command line is still upgraded). An ad-hoc build is not notarized, and macOS refuses a quarantined copy of it: the
+# cask clears the attribute after installing. A build signed with a Developer ID and notarized opens as it is, and
+# keeps the attribute.
 set -eu
 version=$1
 sha256=$2
@@ -33,6 +36,7 @@ cask "nouride-home" do
     strategy :github_latest
   end
 
+  auto_updates true
   depends_on macos: :ventura
 
   app "Nouride Home.app"
