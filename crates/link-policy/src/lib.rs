@@ -161,6 +161,21 @@ pub fn own_page_loads(asked: Option<u64>, now: u64) -> bool {
   asked.is_some_and(|asked| now.saturating_sub(asked) <= OWN_PAGE_ASKED_MS)
 }
 
+/// The dashboard's router answers under this path (its `basepath`): every page of it draws a way out of its own.
+const DASHBOARD_PATH: &str = "/dashboard";
+
+/// Whether the window draws a Back of its own, in its title bar: the page on screen is Nouride's but none of the
+/// dashboard's, so nothing on it leads back (a file opened as it is: a PDF in WebKit's own viewer, a picture, a log).
+/// The dashboard's own pages, the app's own (the cat) and a blank page draw none.
+pub fn window_back(url: &str, origin: &str) -> bool {
+  if url == "about:blank" || !in_app(url, origin) {
+    return false;
+  }
+  let Ok(page) = Url::parse(url) else { return false };
+  let path = page.path();
+  path != DASHBOARD_PATH && !path.starts_with(&format!("{DASHBOARD_PATH}/"))
+}
+
 /// "Back to Nouride Home": it asks first whatever the page, the first one included, since leaving loses the page a
 /// person is on. Over the cat, or while the dashboard opens, it leaves with no question. Never a page back.
 pub fn leave(dashboard_shown: bool) -> Back {
@@ -315,6 +330,32 @@ mod tests {
     assert!(!own_page_loads(None, 1_000));
     // A clock that went back is not "long after".
     assert!(own_page_loads(Some(5_000), 1_000));
+  }
+
+  #[test]
+  fn a_file_of_nouride_filling_the_window_gets_the_windows_own_back_and_a_dashboard_page_does_not() {
+    // What the dashboard opened as it is: WebKit's PDF view, a picture, a log, at Nouride's own address.
+    for file in ["/api/files/raw?path=report.pdf", "/files/cat.png", "/api/system/logs/nouride.log", "/dashboardish.pdf"] {
+      assert!(window_back(&format!("{ORIGIN}{file}"), ORIGIN), "{file}");
+    }
+    assert!(window_back("http://localhost:18264/files/cat.png", ORIGIN));
+    assert!(window_back("https://nouride.example.com/api/files/raw?path=a.pdf", "https://nouride.example.com"));
+    // The dashboard's own pages draw their own way out, its preview page among them.
+    for path in ["/dashboard", "/dashboard/", "/dashboard/agents", "/dashboard/view?src=%2Fpreview%2Fx&name=a.html", "/dashboard/login"] {
+      assert!(!window_back(&format!("{ORIGIN}{path}"), ORIGIN), "{path}");
+    }
+    // The app's own pages, a blank page and anything not Nouride's draw none.
+    for other in ["tauri://localhost/index.html#/unreachable", "about:blank", "https://example.com/a.pdf", "http://127.0.0.1:18254/a.pdf", "not a url"] {
+      assert!(!window_back(other, ORIGIN), "{other}");
+    }
+  }
+
+  #[test]
+  fn the_windows_own_back_is_the_menus_back_a_page_back_to_the_dashboard() {
+    let (chat, pdf) = (page("chat/nouva"), format!("{ORIGIN}/api/files/raw?path=report.pdf"));
+    assert_eq!(back(&[DASHBOARD, &chat, &pdf], 2, true, ORIGIN), Back::Page);
+    // A file that was the window's first page: Back would close the dashboard, so it asks first.
+    assert_eq!(back(&[&pdf], 0, true, ORIGIN), Back::Ask);
   }
 
   #[test]

@@ -108,6 +108,13 @@ fn the_app_menus_settings_has_its_words() {
 }
 
 #[test]
+fn the_windows_own_back_says_back_as_the_view_menus_back_does() {
+  let map = words();
+  has(&map, window::BACK_WORDS);
+  assert_eq!(map[window::BACK_WORDS], map["menu_back"]);
+}
+
+#[test]
 fn only_the_placeholders_the_screens_fill_are_in_the_words() {
   let filled = ["{version}", "{percent}", "{step}", "{steps}", "{app}", "{nouride}", "{name}", "{state}"];
   for (key, value) in words() {

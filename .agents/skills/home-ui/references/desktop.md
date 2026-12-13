@@ -260,6 +260,12 @@ mouse's two side buttons press the same two over the dashboard's window (`mouse.
 back and forward as it does in Safari (`spec/link-policy.md`). So anything the dashboard shows in its window, a file's
 preview included, has a way back that does not depend on the page drawing one (the owner, 2026-12-09).
 
+One of them is seen too. Over a page of Nouride's that is none of the dashboard's, a file opened as it is (a PDF in
+WebKit's own viewer, a picture, a log), the window shows **Back** in its title bar, right of its three buttons: the
+system's own push button with its back chevron, the View menu's Back in the same word (`link_policy::window_back`,
+`windows/title_back.rs`). It is gone on the dashboard's own pages, which draw their own ways out. A person who never
+opens a menu found no way back from a PDF filling the window (the owner, 2026-12-14).
+
 ## The dashboard's window
 
 Opened by Open Nouride (in the menu bar or on Home): the dashboard, signed in, at 1200 × 800, titled "Nouride". Links outside Nouride open in the

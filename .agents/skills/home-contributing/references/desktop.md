@@ -41,7 +41,9 @@ logic in `crates/`, the shared look in `packages/ui-kit`. The rules both apps sh
    Home" by `link_policy::leave`, and the question either may ask is a sheet on the window (`tauri-plugin-dialog`).
    The View menu's Back and Forward (`app_menu.rs`) and a mouse's side buttons (`mouse.rs`, an AppKit event monitor)
    go the same way, greyed by `link_policy::ways`, read again every second while the window lives; the two-finger
-   swipe is WebKit's own (`history::allow_swipe`). A script in the window (`device_sign_in::watch_script`) turns the dashboard's in-page move to its
+   swipe is WebKit's own (`history::allow_swipe`). Over a page of Nouride's that is none of the dashboard's
+   (`link_policy::window_back`) the window shows a Back of its own, an AppKit title-bar accessory that presses the
+   View menu's Back (`windows/title_back.rs`), followed as a page loads and every second. A script in the window (`device_sign_in::watch_script`) turns the dashboard's in-page move to its
    sign-in page into a load, which `on_navigation` cancels to sign in again. Its
    `on_download` asks `downloads::source` whether a download is kept, names it in Downloads (`downloads::free_path`,
    after taking back the number wry gives a taken name itself) and shows a line in the page (`downloads::line_call`).

@@ -2,7 +2,8 @@
 //! (`daemon::device_sign_in`), on opening and whenever the dashboard reaches its sign-in page; its own login elsewhere; its user agent marked so the dashboard draws its two ways out of a page; `link_policy` deciding what stays,
 //! what the header's Back does and that "Back to Nouride Home" asks first, in a sheet on this window;
 //! Back and Forward from the View menu, their shortcuts and a mouse's side buttons, by the same rules, and the
-//! two-finger swipe, which is WebKit's own;
+//! two-finger swipe, which is WebKit's own, and a Back in its title bar over a page of Nouride's that draws none
+//! (`title_back`);
 //! a file it downloads kept in Downloads as `downloads` says, with a line at the foot of the page. Closed, it is hidden
 //! and kept for `looks::window::DASHBOARD_KEPT_MS`, then destroyed.
 
@@ -24,7 +25,7 @@ use url::Url;
 
 use crate::applog;
 use crate::state::App;
-use crate::windows::{self, history};
+use crate::windows::{self, history, title_back};
 
 pub const LABEL: &str = "dashboard";
 
@@ -160,6 +161,7 @@ fn build(handle: &AppHandle, app: &Arc<App>) -> tauri::Result<WebviewWindow> {
   // Each download's file, from its request to its end: on macOS the end does not say where the file went.
   let pending: Arc<Mutex<Pending>> = Arc::default();
   let (close_handle, close_app) = (handle.clone(), app.clone());
+  let load_app = app.clone();
   asks_own_page();
   let window = WebviewWindowBuilder::new(handle, LABEL, WebviewUrl::App("index.html#/opening".into()))
     .title(crate::words::t("dashboard_title"))
@@ -204,6 +206,11 @@ fn build(handle: &AppHandle, app: &Arc<App>) -> tauri::Result<WebviewWindow> {
           false
         }
       }
+    })
+    // A file opened as it is draws no way back: the window's own comes up over it as it loads, not a second later.
+    .on_page_load(move |window, _| {
+      let app = load_app.clone();
+      std::thread::spawn(move || title_back::follow(&window, &app.dashboard().1));
     })
     // A page asked for in a new window: Nouride's own opens here (a redirect out of it is caught above), anything
     // else in the browser. No second window is ever made.
@@ -262,6 +269,7 @@ fn build(handle: &AppHandle, app: &Arc<App>) -> tauri::Result<WebviewWindow> {
     })
     .build()?;
   let _ = window.with_webview(|webview| history::allow_swipe(&webview));
+  title_back::install(&window);
   // Its close button, "Back to Nouride Home"'s Go back and the e2e hook all close it: it is hidden instead, and kept.
   window.on_window_event(move |event| match event {
     WindowEvent::CloseRequested { api, .. } => {
@@ -301,7 +309,8 @@ pub fn ways(handle: &AppHandle, app: &Arc<App>, then: impl FnOnce(Ways) + Send +
 
 /// The dashboard moves between its pages by itself (its router), which no handler here hears, and the swipe pages
 /// back with no word to the app: so while the window lives, what Back and Forward can do is read again every second
-/// and the View menu follows it. Reading the history is a call into WebKit on the main thread, nothing more.
+/// and the View menu follows it, and so does the title bar's Back. Reading the history is a call into WebKit on the
+/// main thread, nothing more.
 fn follow_ways(handle: &AppHandle) {
   if FOLLOWING.swap(true, Ordering::SeqCst) {
     return;
@@ -311,9 +320,8 @@ fn follow_ways(handle: &AppHandle) {
     loop {
       std::thread::sleep(Duration::from_secs(1));
       crate::app_menu::refresh(&h);
-      if h.get_webview_window(LABEL).is_none() {
-        break;
-      }
+      let (Some(window), Some(app)) = (h.get_webview_window(LABEL), h.try_state::<Arc<App>>()) else { break };
+      title_back::follow(&window, &app.dashboard().1);
     }
     FOLLOWING.store(false, Ordering::SeqCst);
   });

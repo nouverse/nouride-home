@@ -78,6 +78,15 @@ that window (the cat while it opens, the cat that says Nouride is not answering)
 dashboard: a load of one goes through only when the app asked for it within the last ten seconds
 (`own_page_loads`), so a swipe never lands on them.
 
+## The window's own Back
+
+`window_back(url, origin)` is true when the page on screen is in app but none of the dashboard's: its path is neither
+`/dashboard` nor under `/dashboard/`, the dashboard router's base. That is a file opened as it is, a PDF in WebKit's
+own viewer, a picture, a log: nothing of the dashboard's is on screen, so nothing on it leads back. Over such a page
+the desktop's window shows a Back of its own in its title bar, beside the window's buttons, which is the View menu's
+Back (`back`): a page back, and the question at the first page. The dashboard's own pages, the app's own (the cat)
+and `about:blank` show none, as they draw their own ways out or need none.
+
 ## Back to Nouride Home
 
 `leave(dashboard_shown)`:
@@ -99,10 +108,11 @@ shown as the cat and Try again. A picture or a script that failed is the page's.
 
 No case differs today. The desktop's `new_window` (a page that asks for a new window) has no Android counterpart in
 `LinkPolicy` (Android's `onCreateWindow` does it), so it stays in the crate's own tests. So do Forward, `ways`,
-`side_button` and `own_page_loads`: a phone has one Back, the system's, and no menu.
+`side_button`, `own_page_loads` and `window_back`: a phone has one Back, the system's, and no menu.
 
 An iPhone has no Back of its own at all: the dashboard's two links are the ways out, and the swipe from the screen's
 edge, which is WebKit's and asks no one, is switched on only while `back_inside` says Back would stay inside the
 dashboard (`Dashboard.moved`). While the dashboard opens, and over the cat when Nouride does not answer, the
 screen carries "Back to Nouride Home" itself, which leaves without asking, as `leave` says for a dashboard that is
-not shown.
+not shown. A file opened as it is has no Back drawn over it on an iPhone yet: the swipe from the edge goes back from
+it, as `back_inside` holds there.
