@@ -17,6 +17,8 @@ use crate::state::{App, Appearance};
 pub fn open_nouride(handle: &AppHandle, app: &Arc<App>) {
   let (h, a) = (handle.clone(), app.clone());
   std::thread::spawn(move || {
+    // The app opening is when a new version of it is looked for, 15 minutes apart at most, as on Android.
+    crate::versions::maybe_check_app(&h, &a, updates::app::ON_OPEN_MS);
     start_if_stopped(&h, &a);
     let s = a.snapshot();
     match looks::tray::open_target(s.place, &s.look) {
