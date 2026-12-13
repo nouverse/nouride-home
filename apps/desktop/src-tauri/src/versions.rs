@@ -1,6 +1,8 @@
 //! The two update flows behind the Versions screen: Nouride's, through its control-token routes, and the app's own,
-//! through Tauri's updater. The steps and words are `updates` and `looks`; this only runs them.
+//! through Tauri's updater (this repository's releases, signed with the updater key). When each is asked, and what is
+//! said, are `updates` and `looks`; this only runs them.
 
+use std::sync::atomic::Ordering;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -8,11 +10,12 @@ use shared::{AppStep, NourideStep, Phase};
 use tauri::AppHandle;
 use tauri_plugin_updater::UpdaterExt;
 use updates::client::Client;
+use updates::app::AppUpdates;
 use updates::stall::{StallWatch, Verdict};
 use updates::DownloadStatus;
 
 use crate::applog::{self, now_ms};
-use crate::poller;
+use crate::{notify, poller};
 use crate::state::App;
 
 fn client(app: &App) -> Client {
@@ -190,7 +193,92 @@ fn set_app(app: &App, step: AppStep, ready: Option<String>, percent: u8) {
   }
 }
 
-/// The app's own update, from this repository's Releases. The Dev build is never offered one.
+const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+fn app_updates(app: &App) -> AppUpdates {
+  AppUpdates::new(app.prefs())
+}
+
+/// What the last answer said, drawn as the app starts: the menu bar and the dot say a waiting version before the
+/// network is asked again.
+pub fn load_app(app: &App) {
+  if app.build.dev {
+    return;
+  }
+  if let Some(waiting) = app_updates(app).waiting(VERSION) {
+    let mut inner = app.inner.lock().unwrap();
+    inner.app_update = Some(waiting.clone());
+    inner.app_card = crate::state::AppCard { step: AppStep::Ready, ready: Some(waiting), percent: 0 };
+  }
+}
+
+/// The newest release's version when it is newer than this app, from Tauri's updater (the signed feed).
+async fn ask(handle: &AppHandle) -> Result<Option<String>, String> {
+  let updater = handle.updater().map_err(|e| e.to_string())?;
+  updater.check().await.map(|found| found.map(|u| u.version)).map_err(|e| e.to_string())
+}
+
+/// An answer heard: kept, drawn on the card unless an update is on its way, and said once in a notification when it
+/// is a version the person was not told of. `seen`: the person is looking at the Versions screen that asked.
+fn heard(handle: &AppHandle, app: &App, found: Option<&str>, seen: bool) {
+  let store = app_updates(app);
+  if let Err(e) = store.remember(found, now_ms()) {
+    applog::write(&app.layout.app_log(), &format!("app update answer not kept: {e}"));
+  }
+  {
+    let mut inner = app.inner.lock().unwrap();
+    inner.app_update = store.waiting(VERSION);
+    if updates::app::card_takes(inner.app_card.step) {
+      let step = if found.is_some() { AppStep::Ready } else { AppStep::UpToDate };
+      inner.app_card = crate::state::AppCard { step, ready: found.map(str::to_owned), percent: 0 };
+    }
+  }
+  match found {
+    Some(version) if seen => {
+      let _ = store.seen(version);
+    }
+    Some(_) => {
+      if let Ok(Some(version)) = store.tell_once(VERSION) {
+        applog::write(&app.layout.app_log(), &format!("app update {version} ready: the person is told"));
+        notify::app_update(handle, app, &version);
+      }
+    }
+    None => {}
+  }
+}
+
+/// Asks for the app's own update when the last answer is older than `max_age_ms` (`updates::app`: when the app opens,
+/// and twice a day while it runs). Quiet: a check that cannot ask keeps the last answer and shows nothing of it,
+/// except that the card never stays on "Checking…". The Dev build is never offered one.
+pub fn maybe_check_app(handle: &AppHandle, app: &Arc<App>, max_age_ms: u64) {
+  if app.build.dev || !updates::app::due(now_ms(), app_updates(app).checked_at(), max_age_ms) {
+    return;
+  }
+  if app.app_checking.swap(true, Ordering::SeqCst) {
+    return;
+  }
+  let (handle, app) = (handle.clone(), app.clone());
+  tauri::async_runtime::spawn(async move {
+    let result = ask(&handle).await;
+    app.app_checking.store(false, Ordering::SeqCst);
+    match result {
+      Ok(found) => {
+        applog::write(&app.layout.app_log(), &format!("app update check: {found:?}"));
+        heard(&handle, &app, found.as_deref(), false);
+      }
+      Err(e) => {
+        applog::write(&app.layout.app_log(), &format!("app update check failed: {e}"));
+        let mut inner = app.inner.lock().unwrap();
+        if inner.app_card.step == AppStep::Checking {
+          inner.app_card.step = AppStep::CheckFailed;
+        }
+      }
+    }
+    poller::send(&handle, &app);
+  });
+}
+
+/// Check for updates on the app's card, and the Versions screen as it opens: asked now, the answer shown.
 pub fn check_app(handle: AppHandle, app: Arc<App>) {
   if app.build.dev {
     return;
@@ -198,13 +286,8 @@ pub fn check_app(handle: AppHandle, app: Arc<App>) {
   set_app(&app, AppStep::Checking, None, 0);
   poller::send(&handle, &app);
   tauri::async_runtime::spawn(async move {
-    let result = match handle.updater() {
-      Ok(updater) => updater.check().await.map_err(|e| e.to_string()),
-      Err(e) => Err(e.to_string()),
-    };
-    match result {
-      Ok(Some(update)) => set_app(&app, AppStep::Ready, Some(update.version.clone()), 0),
-      Ok(None) => set_app(&app, AppStep::UpToDate, None, 0),
+    match ask(&handle).await {
+      Ok(found) => heard(&handle, &app, found.as_deref(), true),
       Err(e) => {
         applog::write(&app.layout.app_log(), &format!("app update check failed: {e}"));
         set_app(&app, AppStep::CheckFailed, None, 0);
@@ -214,6 +297,8 @@ pub fn check_app(handle: AppHandle, app: Arc<App>) {
   });
 }
 
+/// "Update to x" in one press: the download with its percent, the signature checked against the app's key, the new
+/// app put in place of this one, and the app started again. Nouride is left running through the restart.
 pub fn update_app(handle: AppHandle, app: Arc<App>) {
   if app.build.dev {
     return;
@@ -227,10 +312,12 @@ pub fn update_app(handle: AppHandle, app: Arc<App>) {
       poller::send(&handle, &app);
       return;
     };
+    applog::write(&app.layout.app_log(), &format!("app update {}: downloading", update.version));
     set_app(&app, AppStep::Downloading, Some(update.version.clone()), 0);
     poller::send(&handle, &app);
     let mut received = 0u64;
     let (h, a) = (handle.clone(), app.clone());
+    let (h2, a2) = (handle.clone(), app.clone());
     let done = update
       .download_and_install(
         move |chunk, total| {
@@ -239,14 +326,17 @@ pub fn update_app(handle: AppHandle, app: Arc<App>) {
           set_app(&a, AppStep::Downloading, None, percent);
           poller::send(&h, &a);
         },
-        || {},
+        // Downloaded: what is left is checking its signature against the app's key and putting it in place.
+        move || {
+          set_app(&a2, AppStep::Installing, None, 100);
+          poller::send(&h2, &a2);
+        },
       )
       .await;
     match done {
       Ok(()) => {
-        set_app(&app, AppStep::Installing, None, 100);
-        poller::send(&handle, &app);
-        app.restarting.store(true, std::sync::atomic::Ordering::SeqCst);
+        applog::write(&app.layout.app_log(), &format!("app update {} installed: starting again", update.version));
+        app.restarting.store(true, Ordering::SeqCst);
         handle.restart();
       }
       Err(e) => {

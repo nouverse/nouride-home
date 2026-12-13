@@ -68,6 +68,8 @@ pub struct App {
   pub login: LoginItem,
   /// Set when the app starts again to finish its own update: Nouride is left running through it.
   pub restarting: AtomicBool,
+  /// The app's own update is being asked for in the background (`versions::maybe_check_app`): one at a time.
+  pub app_checking: AtomicBool,
   pub inner: Mutex<Inner>,
 }
 
@@ -85,6 +87,7 @@ impl App {
       agent,
       login,
       restarting: AtomicBool::new(false),
+      app_checking: AtomicBool::new(false),
       inner: Mutex::new(Inner {
         tracker: Tracker::default(),
         phase: Phase::Stopped,

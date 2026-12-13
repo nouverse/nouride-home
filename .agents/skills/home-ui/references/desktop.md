@@ -188,6 +188,17 @@ the top with the code and the address side by side under it; in a narrow one: th
 Android's two cards (`looks::versions`), side by side when there is room: what it is, its version, where its update is,
 one button. The sidebar's dot sits on it while an update waits.
 
+**A new Nouride Home** is looked for as Android looks for one: when the app opens (15 minutes apart at most) and
+twice a day while it runs, never in the Dev build. When one is out it is said where Android says it, the menu bar's
+line in place of the notification's ("A new version of Nouride Home is ready"), the dot and Home's versions line, and
+once per version in a notification of the system's, since the menu bar's line is read only when its menu is open:
+"A new version of Nouride Home is ready", "Nouride Home 0.2.5 is ready. Nouride and your agents stay as they are."
+(macOS asks the person once whether the app may notify; with a no, the rest still says it). Its click, and the menu
+bar's line, open this screen, where the app's card says "Version 0.2.5 is ready. Nouride and your agents stay as they
+are." with **Update to 0.2.5**: one press downloads it ("Downloading 0.2.5… 42%" with the bar), checks it, puts it in
+("Almost done. Nouride Home starts again by itself.") and starts the app again, Nouride running through it. A check
+that could not ask says nothing and keeps the last answer; the card never stays on "Checking…".
+
 ## Settings
 
 One page of grouped sections, as a computer's settings window has them (a group's name above its card), not a list of

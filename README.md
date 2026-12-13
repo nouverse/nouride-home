@@ -43,8 +43,8 @@ itself.</td>
 </tr>
 <tr>
 <td align="center"><img src="packages/ui-kit/src/mascot/update.webp" alt="" width="96"></td>
-<td><b>Updates without a terminal.</b> The app says when a new Nouride is ready and puts it in, and the Android app
-updates itself from this repository's releases. Your agents, chats and settings stay as they are.</td>
+<td><b>Updates without a terminal.</b> The app says when a new Nouride is ready and puts it in, and each app updates
+itself from this repository's releases (the Mac app from 0.2.4 on). Your agents, chats and settings stay as they are.</td>
 </tr>
 <tr>
 <td align="center"><img src="packages/ui-kit/src/mascot/thumbs.webp" alt="" width="96"></td>
@@ -190,7 +190,10 @@ Intel Mac). Linux is planned and the code is kept ready for it. Builds are not s
 - Opens the dashboard in a window of the app, signed in with the account the app made on the first setup. Links to
   anything but Nouride open in the browser.
 - Says when a new Nouride is ready (on Home, in the menu bar and with a dot on Versions and updates) and puts it in through Nouride's own update.
-  The app's own updates come from this repository's Releases through Tauri's updater; none is published yet.
+- Updates itself from this repository's Releases (from 0.2.4 on): it looks when it opens and twice a day, and when a
+  newer release is out it says so in a notification, in the menu bar and with the dot on Versions and updates. One
+  press on Update there downloads it, checks its signature against the key the app carries, puts it in place of the
+  app and opens it again.
 - Connect: lets other devices on the same network open Nouride (off as installed), with a QR code.
 - Technical Logs, at the bottom of the sidebar, holds what a helper needs: the state, the app's events and Nouride's log.
 
@@ -221,6 +224,10 @@ brew install --cask nouverse/tap/nouride-home
 
 The cask (in [nouverse/homebrew-tap](https://github.com/nouverse/homebrew-tap)) removes the quarantine attribute
 itself after installing.
+
+From 0.2.4 on the app updates itself (above), and the cask says so (`auto_updates true`), so `brew upgrade` leaves it
+to the app. 0.2.3 has no updates of its own: install 0.2.4 over it once, from the `.dmg` or with
+`brew upgrade --cask nouride-home`, and it keeps its settings and the Nouride it opens.
 
 ### Releasing
 

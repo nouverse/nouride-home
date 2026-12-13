@@ -1,5 +1,6 @@
 //! Keeps the state fresh: this computer's Nouride (its LaunchAgent and `/health`), the other computer's `/health`, the
-//! network address, and Nouride's update notice. Each change is sent to the screens and redraws the menu bar.
+//! network address, Nouride's update notice and the app's own. Each change is sent to the screens and redraws the
+//! menu bar.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -21,6 +22,8 @@ pub fn start(handle: AppHandle, app: Arc<App>) {
     let mut remote_at = 0u64;
     loop {
       tick(&handle, &app, &mut remote_at);
+      // The app's own update, twice a day for a person who never opens a window: the menu bar says it.
+      versions::maybe_check_app(&handle, &app, updates::app::TWICE_A_DAY_MS);
       let shown = handle.get_webview_window("main").and_then(|w| w.is_visible().ok()).unwrap_or(false);
       std::thread::sleep(if shown { SHOWN } else { HIDDEN });
     }

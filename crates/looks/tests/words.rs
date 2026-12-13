@@ -38,6 +38,15 @@ fn every_version_card_sentence_and_label_has_words() {
 }
 
 #[test]
+fn the_notification_of_a_new_nouride_home_has_words_and_names_the_version() {
+  let map = words();
+  let (title, body) = notices::APP_UPDATE_NOTIFICATION;
+  has(&map, title);
+  has(&map, body);
+  assert!(map[body].as_str().unwrap().contains("{version}"));
+}
+
+#[test]
 fn every_menu_item_and_notice_has_words() {
   let map = words();
   for (app, nouride) in [(false, false), (true, false), (false, true), (true, true)] {

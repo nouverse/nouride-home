@@ -1,6 +1,11 @@
 //! Where a waiting update is said outside its own card: the menu bar, the dot on Versions and updates, and Home's
 //! versions line. Nouride Home's
 //! update and Nouride's are said alike. Android's `UpdateNotices`, with the menu bar in place of the notification.
+//! A new Nouride Home is also said once in a notification of the system's (`updates::app::tell`), whose click opens
+//! Versions and updates: the menu bar's line is read only when its menu is open.
+
+/// The notification's title and body; the body names the version (`{version}`).
+pub const APP_UPDATE_NOTIFICATION: (&str, &str) = ("notification_update_title", "notification_update_body");
 
 /// The menu bar's line, or `None` when nothing waits.
 pub fn tray(app: bool, nouride: bool) -> Option<&'static str> {

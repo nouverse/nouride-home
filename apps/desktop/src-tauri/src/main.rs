@@ -8,6 +8,7 @@ mod commands;
 #[cfg(feature = "dev")]
 mod e2e;
 mod mouse;
+mod notify;
 mod poller;
 mod questions;
 mod setup;
@@ -80,6 +81,7 @@ fn main() {
       }
       tauri_app.manage(app.clone());
       windows::apply_appearance(&handle, app.appearance());
+      versions::load_app(&app);
       tray::create(&handle, &app)?;
       mouse::watch(&handle);
       poller::start(handle.clone(), app.clone());

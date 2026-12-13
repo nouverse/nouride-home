@@ -152,6 +152,8 @@
   "tray_update": "A new version of Nouride Home is ready",
   "tray_nouride_update": "A new Nouride is ready",
   "tray_updates": "Updates are ready",
+  "notification_update_title": "A new version of Nouride Home is ready",
+  "notification_update_body": "Nouride Home {version} is ready. Nouride and your agents stay as they are.",
   "access_waits": "Nouride is finishing an update. Try this again in a few minutes.",
   "section_home": "Home",
   "section_connect": "Connect",

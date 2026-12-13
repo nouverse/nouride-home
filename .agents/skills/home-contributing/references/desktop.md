@@ -46,8 +46,16 @@ logic in `crates/`, the shared look in `packages/ui-kit`. The rules both apps sh
    `on_download` asks `downloads::source` whether a download is kept, names it in Downloads (`downloads::free_path`,
    after taking back the number wry gives a taken name itself) and shows a line in the page (`downloads::line_call`).
 7. **Nouride's update**: `updates::nouride` reads the control-token routes, `updates::notice` keeps what was heard,
-   `updates::stall` restarts a stuck download. The app's own: `tauri-plugin-updater` against this repository's
-   Releases.
+   `updates::stall` restarts a stuck download. **The app's own** (`versions.rs`): `tauri-plugin-updater` reads
+   `latest.json` of this repository's newest release (https only) and checks the tarball's signature against the
+   updater key in `tauri.conf.json`, bound to the version. `updates::app` decides when it is asked (as the app opens,
+   `windows::open_nouride`, 15 minutes apart at most; twice a day from the poller), keeps the answer in the prefs (a
+   check that cannot ask keeps the last one), and tells the person once per version in a notification of the system's
+   (`notify.rs`, `UNUserNotificationCenter`, asked for only then; its click opens Versions and updates). The menu bar's
+   line and the dot say it while it waits. Update on the card downloads it with its percent, puts the new app in
+   place of this one (in the same folder, usually /Applications) and starts it again (`AppHandle::restart`, through
+   LaunchServices); Nouride is left running through it. The Dev build is never offered one, so it never asks to post
+   notifications.
 
 ## Windows: the code, not yet a build
 
