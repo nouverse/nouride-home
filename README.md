@@ -238,6 +238,22 @@ each with its sha256. It adds the downloads to the release notes (`scripts/relea
 in nouverse/homebrew-tap for that `.dmg` (`scripts/mac-cask.sh`, pushed with a deploy key of that repository, the
 `HOMEBREW_TAP_DEPLOY_KEY` secret). A dry run keeps the `.dmg` as the run's artifact and only shows the cask's change.
 
+The same app is also the Mac app's own update: `scripts/package-mac.sh` puts the signed app in
+`nouride-home-X.Y.Z.app.tar.gz`, the workflow signs it with the updater key, bound to its version
+(`tauri signer sign --app-version`), and `scripts/mac-update-feed.sh` writes `latest.json`, which names it for both of
+the Mac's architectures. The app reads that file at `releases/latest/download/latest.json`. `scripts/check-update-feed`
+reads the feed back as the app does (the signature against the public key in that tag's `tauri.conf.json`, the
+version in the signature and in the app inside) before anything is attached, and again from the release once it is:
+
+```sh
+scripts/check-update-feed v0.2.4
+```
+
+The updater key is Tauri's own (minisign), not Apple's. Its private half and its password are the
+`TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` secrets; its public half is the updater's
+`pubkey` in `tauri.conf.json`. Every installed app trusts that one key and refuses an update signed with another, so,
+like the APK's keystore, it is kept outside the repository and backed up.
+
 How it is signed is decided by the repository's secrets (`scripts/mac-signing-mode`). With none of the five below it
 is signed ad-hoc and not notarized, which is every release so far. With all five it is signed with the Developer ID
 certificate and the hardened runtime, notarized by Apple (`notarytool`) and stapled, the app and the disk image both,
@@ -270,7 +286,9 @@ bun run build:dev        # Nouride Home Dev: tauri build --debug --features dev 
 bun run build:release    # Nouride Home (both build the screens first)
 ```
 
-The Tauri CLI runs under Bun (`bun --bun`), so Node is not needed.
+The Tauri CLI runs under Bun (`bun --bun`), so Node is not needed. `build:release` also makes the updater's tarball,
+so it wants the updater key in `TAURI_SIGNING_PRIVATE_KEY` (and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`); the Dev build
+makes none and needs no key.
 
 The app is `target/<debug|release>/bundle/macos/Nouride Home[ Dev].app`, under the repository's root.
 

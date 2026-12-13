@@ -72,6 +72,7 @@ CI runs the same: `.github/workflows/android.yml` on a change to `apps/android/`
 in the simulator on a Mac, `references/ios.md`).
 `.github/workflows/release.yml` builds, signs and attaches the APK and the Mac app's `.dmg` to a published release
 `vX.Y.Z`, each under its version and under a name that never changes (`nouride-home.apk`, `nouride-home-macos.dmg`),
+with the Mac app's own update (its signed `.app.tar.gz` and `latest.json`, checked by `scripts/check-update-feed`),
 and keeps the `nouride-home` cask in nouverse/homebrew-tap at that release (`references/desktop.md`, Releases). Its
 scripts and wiring are held by `apps/desktop/tests/release.test.ts`.
 

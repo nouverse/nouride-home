@@ -1,0 +1,254 @@
+#!/usr/bin/env -S python3 -I
+"""Checks a release's update feed the way the Mac app will read it, before a person's app does.
+
+  scripts/check-update-feed v0.2.4 [<latest.json url> [<tauri.conf.json url>]]
+
+By default it reads the release's own latest.json and the tag's apps/desktop/src-tauri/tauri.conf.json on GitHub.
+It fails, naming what is wrong, unless:
+
+- the app's updater config has a public key, asks only https:// endpoints, allows no insecure transport and wants the
+  version bound to the signature (requireSignedVersion);
+- latest.json announces the tag's version, for darwin-aarch64 and darwin-x86_64 (the one universal app), each with a
+  signature and a URL in the same release folder as latest.json itself;
+- each tarball it names downloads, and its minisign signature holds against the tag's public key: the key id, the
+  Ed25519 signature of the file's BLAKE2b-512 hash, and the global signature over the trusted comment, which names
+  the same version;
+- the tarball holds one app, `Nouride Home.app`, whose Info.plist says that version.
+
+Pure standard library (hashlib's BLAKE2b, Ed25519 written out below from RFC 8032 section 6), so it runs on any
+machine with Python 3.9 or later, the release workflow's runner and a laptop alike. A URL may be file:// for a check
+of files on disk.
+"""
+
+import base64
+import hashlib
+import io
+import json
+import plistlib
+import sys
+import tarfile
+import urllib.request
+
+REPO = "nouverse/nouride-home"
+PLATFORMS = ("darwin-aarch64", "darwin-x86_64")
+APP = "Nouride Home.app"
+
+
+class Refused(Exception):
+    pass
+
+
+# Ed25519 verification (RFC 8032, section 6).
+P = 2**255 - 19
+Q = 2**252 + 27742317777372353535851937790883648493
+D = -121665 * pow(121666, P - 2, P) % P
+SQRT_M1 = pow(2, (P - 1) // 4, P)
+
+
+def _add(a, b):
+    A = (a[1] - a[0]) * (b[1] - b[0]) % P
+    B = (a[1] + a[0]) * (b[1] + b[0]) % P
+    C = 2 * a[3] * b[3] * D % P
+    Dd = 2 * a[2] * b[2] % P
+    E, F, G, H = B - A, Dd - C, Dd + C, B + A
+    return (E * F % P, G * H % P, F * G % P, E * H % P)
+
+
+def _mul(s, p):
+    q = (0, 1, 1, 0)
+    while s > 0:
+        if s & 1:
+            q = _add(q, p)
+        p = _add(p, p)
+        s >>= 1
+    return q
+
+
+def _equal(a, b):
+    return (a[0] * b[2] - b[0] * a[2]) % P == 0 and (a[1] * b[2] - b[1] * a[2]) % P == 0
+
+
+def _recover_x(y, sign):
+    if y >= P:
+        return None
+    x2 = (y * y - 1) * pow(D * y * y + 1, P - 2, P)
+    if x2 == 0:
+        return None if sign else 0
+    x = pow(x2, (P + 3) // 8, P)
+    if (x * x - x2) % P != 0:
+        x = x * SQRT_M1 % P
+    if (x * x - x2) % P != 0:
+        return None
+    if (x & 1) != sign:
+        x = P - x
+    return x
+
+
+def _decompress(s):
+    if len(s) != 32:
+        return None
+    y = int.from_bytes(s, "little")
+    sign = y >> 255
+    y &= (1 << 255) - 1
+    x = _recover_x(y, sign)
+    if x is None:
+        return None
+    return (x, y, 1, x * y % P)
+
+
+_GY = 4 * pow(5, P - 2, P) % P
+_G = (_recover_x(_GY, 0), _GY, 1, _recover_x(_GY, 0) * _GY % P)
+
+
+def ed25519_verify(public, message, signature):
+    if len(public) != 32 or len(signature) != 64:
+        return False
+    a = _decompress(public)
+    r = _decompress(signature[:32])
+    if a is None or r is None:
+        return False
+    s = int.from_bytes(signature[32:], "little")
+    if s >= Q:
+        return False
+    h = int.from_bytes(hashlib.sha512(signature[:32] + public + message).digest(), "little") % Q
+    return _equal(_mul(s, _G), _add(r, _mul(h, a)))
+
+
+# minisign, as Tauri writes it: the key and the signature files, each base64 encoded once more.
+def _lines(b64, what):
+    try:
+        text = base64.b64decode(b64, validate=True).decode()
+    except Exception:
+        raise Refused(f"{what} is not base64 of a minisign file")
+    return [line for line in text.splitlines() if line]
+
+
+def public_key(b64):
+    lines = _lines(b64, "the public key")
+    raw = base64.b64decode(lines[1]) if len(lines) >= 2 else b""
+    if len(raw) != 42 or raw[:2] != b"Ed":
+        raise Refused("the public key is not a minisign Ed25519 key")
+    return raw[2:10], raw[10:]
+
+
+def verify(data, signature_b64, key_b64):
+    """The trusted comment, once the signature of `data` holds against the key."""
+    key_id, pk = public_key(key_b64)
+    lines = _lines(signature_b64, "the signature")
+    if len(lines) != 4 or not lines[2].startswith("trusted comment: "):
+        raise Refused("the signature is not a minisign signature file")
+    raw = base64.b64decode(lines[1])
+    if len(raw) != 74:
+        raise Refused("the signature line has the wrong length")
+    algorithm, signed_by, sig = raw[:2], raw[2:10], raw[10:]
+    if signed_by != key_id:
+        raise Refused(f"signed by key {signed_by[::-1].hex().upper()}, the app trusts {key_id[::-1].hex().upper()}")
+    if algorithm == b"ED":
+        message = hashlib.blake2b(data, digest_size=64).digest()
+    elif algorithm == b"Ed":
+        message = data
+    else:
+        raise Refused("unknown signature algorithm")
+    if not ed25519_verify(pk, message, sig):
+        raise Refused("the signature does not match the file")
+    trusted = lines[2][len("trusted comment: "):]
+    if not ed25519_verify(pk, sig + trusted.encode(), base64.b64decode(lines[3])):
+        raise Refused("the trusted comment's signature does not hold")
+    return trusted
+
+
+def signed_version(trusted):
+    for field in trusted.split("\t"):
+        if field.startswith("version:"):
+            return field[len("version:"):]
+    return None
+
+
+def fetch(url):
+    request = urllib.request.Request(url, headers={"User-Agent": "nouride-home-check-update-feed"})
+    try:
+        with urllib.request.urlopen(request, timeout=120) as reply:
+            return reply.read()
+    except Exception as e:
+        raise Refused(f"could not fetch {url}: {e}")
+
+
+def app_version(tarball):
+    """The version in the one app the tarball holds, as the updater unpacks it (its first path part dropped)."""
+    try:
+        archive = tarfile.open(fileobj=io.BytesIO(tarball), mode="r:gz")
+        members = archive.getmembers()
+    except Exception as e:
+        raise Refused(f"the tarball is not a gzip tar: {e}")
+    tops = {m.name.split("/")[0] for m in members}
+    if tops != {APP}:
+        raise Refused(f"the tarball holds {sorted(tops)}, not only {APP}")
+    plist = archive.extractfile(f"{APP}/Contents/Info.plist")
+    if plist is None:
+        raise Refused(f"{APP} in the tarball has no Contents/Info.plist")
+    return plistlib.load(plist).get("CFBundleShortVersionString")
+
+
+def check(tag, feed_url, conf_url):
+    if not tag.startswith("v"):
+        raise Refused(f"a release tag is v and the version, not {tag}")
+    version = tag[1:]
+    conf = json.loads(fetch(conf_url))
+    updater = conf.get("plugins", {}).get("updater", {})
+    key = updater.get("pubkey") or ""
+    if not key:
+        raise Refused("tauri.conf.json has no updater public key")
+    public_key(key)
+    endpoints = updater.get("endpoints") or []
+    if not endpoints or not all(e.startswith("https://") for e in endpoints):
+        raise Refused(f"the updater's endpoints are not all https: {endpoints}")
+    if updater.get("dangerousInsecureTransportProtocol"):
+        raise Refused("the updater allows insecure transport")
+    if updater.get("requireSignedVersion") is not True:
+        raise Refused("the updater does not require the version in the signature")
+    if conf.get("version") != version:
+        raise Refused(f"tauri.conf.json at {tag} says version {conf.get('version')}")
+
+    feed = json.loads(fetch(feed_url))
+    if str(feed.get("version", "")).lstrip("v") != version:
+        raise Refused(f"latest.json announces {feed.get('version')}, the tag is {tag}")
+    folder = feed_url.rsplit("/", 1)[0] + "/"
+    platforms = feed.get("platforms") or {}
+    tarballs = {}
+    for name in PLATFORMS:
+        entry = platforms.get(name)
+        if not entry or not entry.get("signature") or not entry.get("url"):
+            raise Refused(f"latest.json has no url and signature for {name}")
+        url = entry["url"]
+        if not url.startswith(folder) or not url.endswith(".app.tar.gz"):
+            raise Refused(f"{name}'s url is not an .app.tar.gz of this release: {url}")
+        if url not in tarballs:
+            tarballs[url] = fetch(url)
+        trusted = verify(tarballs[url], entry["signature"], key)
+        if signed_version(trusted) != version:
+            raise Refused(f"{name}'s signature is for version {signed_version(trusted)}, not {version}")
+    for url, data in tarballs.items():
+        got = app_version(data)
+        if got != version:
+            raise Refused(f"the app in {url} says version {got}, not {version}")
+        print(f"ok {url} ({len(data)} bytes): signed by the app's key for {version}, the app inside says {got}")
+
+
+def main(argv):
+    if len(argv) < 2 or len(argv) > 4:
+        print(__doc__.strip().splitlines()[2], file=sys.stderr)
+        return 2
+    tag = argv[1]
+    feed = argv[2] if len(argv) > 2 else f"https://github.com/{REPO}/releases/download/{tag}/latest.json"
+    conf = argv[3] if len(argv) > 3 else f"https://raw.githubusercontent.com/{REPO}/{tag}/apps/desktop/src-tauri/tauri.conf.json"
+    try:
+        check(tag, feed, conf)
+    except Refused as e:
+        print(f"check-update-feed {tag}: {e}", file=sys.stderr)
+        return 1
+    print(f"check-update-feed {tag}: the update feed holds")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
