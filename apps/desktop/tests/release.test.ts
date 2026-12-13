@@ -151,6 +151,8 @@ test("the cask names no architecture, and clears the quarantine only for an ad-h
   expect(adhoc.out).toContain(`  sha256 "${SHA}"\n`);
   expect(adhoc.out).toContain('url "https://github.com/nouverse/nouride-home/releases/download/v#{version}/nouride-home-#{version}.dmg"');
   expect(adhoc.out).not.toContain("depends_on arch");
+  // The app updates itself: brew leaves it to the app, in Homebrew's order of stanzas (after livecheck).
+  expect(adhoc.out).toContain("    strategy :github_latest\n  end\n\n  auto_updates true\n  depends_on macos: :ventura\n");
   expect(adhoc.out).toContain('run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{appdir}}/Nouride Home.app"]');
   expect(adhoc.out.trimEnd().endsWith("end")).toBe(true);
   const signed = run("mac-cask.sh", ["0.2.3", SHA, "developer-id"]);
