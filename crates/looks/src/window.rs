@@ -6,6 +6,10 @@
 /// need nothing from the dashboard's page (the other is the app's name in the Window menu).
 pub const MENU_SETTINGS: &str = "menu_settings";
 
+/// The words of the Back the dashboard's window draws in its title bar over a page of Nouride's that draws no way back
+/// of its own (`link_policy::window_back`): the View menu's Back, in the same word.
+pub const BACK_WORDS: &str = "window_back";
+
 /// The page the app's window is made at: Home, or the section the menu bar asked for (`index.html#/versions`). A new
 /// window's screens read it on their first draw: the `screen` event that moves an open window would be sent before
 /// they listen, and lost.

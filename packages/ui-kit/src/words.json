@@ -144,6 +144,7 @@
   "tray_dev_state": "Dev · {state}",
   "menu_settings": "Settings…",
   "menu_back": "Back",
+  "window_back": "Back",
   "menu_forward": "Forward",
   "tray_open": "Open Nouride",
   "tray_start": "Start Nouride server",
