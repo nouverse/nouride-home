@@ -1,7 +1,8 @@
 #!/bin/sh
 # Turns the release build of the Mac app into what a release attaches: nouride-home-<version>.dmg and its .sha256,
 # and the same file again as nouride-home-macos.dmg, the name that never changes, so a page links
-# releases/latest/download/nouride-home-macos.dmg once and for good.
+# releases/latest/download/nouride-home-macos.dmg once and for good; and nouride-home-<version>.app.tar.gz, the same
+# app for the app's own update, which the release workflow signs with the updater key (scripts/mac-update-feed.sh).
 #
 #   scripts/package-mac.sh "target/universal-apple-darwin/release/bundle/macos/Nouride Home.app" 0.2.3 <out dir>
 #
@@ -94,6 +95,14 @@ rm -f "$dmg"
 hdiutil create -quiet -volname "Nouride Home" -srcfolder "$stage/image" -fs HFS+ -format UDZO "$dmg"
 hdiutil verify -quiet "$dmg"
 
+# The app's own update (tauri-plugin-updater) unpacks a tarball whose one top folder is the app, and puts that folder
+# in place of the installed app. Made here from the app as it is in the disk image, signed (and stapled), not by
+# Tauri's bundler, whose own tarball is made before the app is signed. COPYFILE_DISABLE keeps macOS's tar from adding
+# ._ files for extended attributes: the signature is inside the bundle.
+tarball="$out/nouride-home-$version.app.tar.gz"
+COPYFILE_DISABLE=1 tar -C "$stage/image" -czf "$tarball" "Nouride Home.app"
+[ "$(tar -tzf "$tarball" | cut -d/ -f1 | sort -u)" = "Nouride Home.app" ] || { echo "the tarball holds more than the app" >&2; exit 1; }
+
 if [ "$identity" != - ]; then
   codesign --force --timestamp --sign "$identity" ${MAC_SIGN_KEYCHAIN:+--keychain "$MAC_SIGN_KEYCHAIN"} "$dmg"
   notarize "$dmg"
@@ -107,5 +116,5 @@ fi
 # The same line `sha256sum` writes, as the APK's .sha256 has: `shasum -a 256 -c` and `sha256sum -c` both read it.
 cp "$dmg" "$out/$FIXED"
 (cd "$out" && shasum -a 256 "nouride-home-$version.dmg" > "nouride-home-$version.dmg.sha256" && shasum -a 256 "$FIXED" > "$FIXED.sha256")
-ls -l "$dmg" "$out/$FIXED"
+ls -l "$dmg" "$out/$FIXED" "$tarball"
 cat "$dmg.sha256" "$out/$FIXED.sha256"

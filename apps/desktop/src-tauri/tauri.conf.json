@@ -33,7 +33,7 @@
     "active": true,
     "targets": ["app"],
     "category": "Utility",
-    "createUpdaterArtifacts": false,
+    "createUpdaterArtifacts": true,
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.png"],
     "macOS": {
       "minimumSystemVersion": "13.0"
@@ -42,7 +42,8 @@
   "plugins": {
     "updater": {
       "endpoints": ["https://github.com/nouverse/nouride-home/releases/latest/download/latest.json"],
-      "pubkey": ""
+      "requireSignedVersion": true,
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDRFMzEwNzk1OUQ5NTI1NjEKUldSaEpaV2RsUWN4VG1ybVFmOFljZkdhcmFmYklyRExDd3htRzhuNm5RdzZsN1JERjRnMVFoY3gK"
     },
     "deep-link": {
       "desktop": {

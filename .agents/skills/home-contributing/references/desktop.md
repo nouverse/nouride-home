@@ -99,7 +99,15 @@ architecture (`lipo -archs`), signs it, checks the signature and makes `nouride-
 to /Applications), the same file again as `nouride-home-macos.dmg`, and a `.sha256` for each. All four are attached.
 The name that never changes is what `releases/latest/download/nouride-home-macos.dmg` answers with, so a page links
 it once (the APK's is `nouride-home.apk`). The downloads are added once to the release notes
-(`scripts/release-downloads.sh`). The `cask` job then writes the whole of `Casks/nouride-home.rb` in
+(`scripts/release-downloads.sh`). The same app, put in `nouride-home-X.Y.Z.app.tar.gz` by `package-mac.sh` after it is
+signed (Tauri's bundler makes a tarball of its own before that, which is not used), is the app's own update: the job
+signs it with the updater key (`tauri signer sign --app-version`, secrets `TAURI_SIGNING_PRIVATE_KEY` and
+`TAURI_SIGNING_PRIVATE_KEY_PASSWORD`; the public half is `tauri.conf.json`'s `pubkey`, and `requireSignedVersion`
+makes the app refuse a signature made for another version), writes `latest.json` for `darwin-aarch64` and
+`darwin-x86_64` (`scripts/mac-update-feed.sh`) and attaches the three. `scripts/check-update-feed` reads the feed as
+the app does, from the files before they are attached and from the release after (`scripts/check-update-feed vX.Y.Z`
+on any machine with Python 3). A release signed with another key is refused by every app out there: the key is
+backed up outside the repository. The `cask` job then writes the whole of `Casks/nouride-home.rb` in
 nouverse/homebrew-tap (`scripts/mac-cask.sh`: the cask is decided here, beside the build it installs) and pushes with
 that repository's deploy key (secret `HOMEBREW_TAP_DEPLOY_KEY`; deploy keys are allowed in the nouverse organization
 for this). Run by hand, the workflow is a dry run: the files are kept as artifacts for 7 days and the cask's change is
