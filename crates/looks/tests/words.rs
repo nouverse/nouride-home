@@ -47,6 +47,13 @@ fn the_notification_of_a_new_nouride_home_has_words_and_names_the_version() {
 }
 
 #[test]
+fn each_version_of_nouride_home_is_notified_under_a_name_of_its_own() {
+  let (a, b) = (notices::app_update_notification_id("0.2.5"), notices::app_update_notification_id("0.2.6"));
+  assert_ne!(a, b);
+  assert_eq!(a, notices::app_update_notification_id("0.2.5"));
+}
+
+#[test]
 fn every_menu_item_and_notice_has_words() {
   let map = words();
   for (app, nouride) in [(false, false), (true, false), (false, true), (true, true)] {
