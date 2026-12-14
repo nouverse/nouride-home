@@ -263,7 +263,9 @@ preview included, has a way back that does not depend on the page drawing one (t
 One of them is seen too. Over a page of Nouride's that is none of the dashboard's, a file opened as it is (a PDF in
 WebKit's own viewer, a picture, a log), the window shows **Back** in its title bar, right of its three buttons: the
 system's own push button with its back chevron, the View menu's Back in the same word (`link_policy::window_back`,
-`windows/title_back.rs`). It is gone on the dashboard's own pages, which draw their own ways out. A person who never
+`windows/title_back.rs`). It is gone on the dashboard's own pages, which draw their own ways out, from the window's
+first page on (`link_policy::window_back_change`). The button is what hides, inside an accessory that stays: on a
+real Mac the title bar put a hidden accessory back on screen, over the sign-in page. A person who never
 opens a menu found no way back from a PDF filling the window (the owner, 2026-12-14).
 
 ## The dashboard's window

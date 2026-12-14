@@ -176,6 +176,13 @@ pub fn window_back(url: &str, origin: &str) -> bool {
   path != DASHBOARD_PATH && !path.starts_with(&format!("{DASHBOARD_PATH}/"))
 }
 
+/// What the window's own Back is told as the page changes: shown or hidden, and nothing when it was last told the
+/// same. `told` is what it was last told, and nothing for a new window, whose first page therefore always tells it:
+/// left as it was made, it stood over the dashboard's own pages.
+pub fn window_back_change(told: Option<bool>, wanted: bool) -> Option<bool> {
+  (told != Some(wanted)).then_some(wanted)
+}
+
 /// "Back to Nouride Home": it asks first whatever the page, the first one included, since leaving loses the page a
 /// person is on. Over the cat, or while the dashboard opens, it leaves with no question. Never a page back.
 pub fn leave(dashboard_shown: bool) -> Back {
@@ -348,6 +355,17 @@ mod tests {
     for other in ["tauri://localhost/index.html#/unreachable", "about:blank", "https://example.com/a.pdf", "http://127.0.0.1:18254/a.pdf", "not a url"] {
       assert!(!window_back(other, ORIGIN), "{other}");
     }
+  }
+
+  #[test]
+  fn a_new_windows_back_is_always_told_by_its_first_page_and_then_only_when_it_changes() {
+    // A new window opening on a dashboard page: hidden is said, not assumed.
+    assert_eq!(window_back_change(None, false), Some(false));
+    assert_eq!(window_back_change(None, true), Some(true));
+    assert_eq!(window_back_change(Some(false), false), None);
+    assert_eq!(window_back_change(Some(true), true), None);
+    assert_eq!(window_back_change(Some(false), true), Some(true));
+    assert_eq!(window_back_change(Some(true), false), Some(false));
   }
 
   #[test]
