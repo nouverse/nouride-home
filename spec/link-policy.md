@@ -87,6 +87,9 @@ the desktop's window shows a Back of its own in its title bar, beside the window
 Back (`back`): a page back, and the question at the first page. The dashboard's own pages, the app's own (the cat)
 and `about:blank` show none, as they draw their own ways out or need none.
 
+`window_back_change(told, wanted)` is what the control is told as the page changes: shown or hidden, and nothing when
+it was last told the same. A new window's control has been told nothing, so its first page always tells it.
+
 ## Back to Nouride Home
 
 `leave(dashboard_shown)`:
