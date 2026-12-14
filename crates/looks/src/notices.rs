@@ -7,6 +7,13 @@
 /// The notification's title and body; the body names the version (`{version}`).
 pub const APP_UPDATE_NOTIFICATION: (&str, &str) = ("notification_update_title", "notification_update_body");
 
+/// The notification's name to the system, one for each version. Under one name for every version, a new version's
+/// notification took the place of the last one in Notification Center without being shown: macOS shows a
+/// notification of a name it has not delivered yet. The app clears its older ones as it posts, so one is left.
+pub fn app_update_notification_id(version: &str) -> String {
+  format!("app-update-{version}")
+}
+
 /// The menu bar's line, or `None` when nothing waits.
 pub fn tray(app: bool, nouride: bool) -> Option<&'static str> {
   match (app, nouride) {

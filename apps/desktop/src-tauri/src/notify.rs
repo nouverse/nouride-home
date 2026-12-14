@@ -1,7 +1,9 @@
 //! The one notification the app posts: a new version of Nouride Home is ready (`updates::app::tell`, once for each
 //! version; words in `looks::notices`). A click on it opens Versions and updates, where Update is one press. macOS
 //! asks the person once whether the app may post notifications; with a no, the menu bar and the dot on Versions and
-//! updates still say it. It shows in front of the app's own windows too, where the person usually is.
+//! updates still say it. It shows in front of the app's own windows too, where the person usually is. Each version's
+//! has a name of its own (`looks::notices::app_update_notification_id`) and the older ones are cleared as it is
+//! posted, so the newest is shown and is the only one left.
 //!
 //! Asked for only when there is something to say, so a person is never asked at the app's first start, and a
 //! developer's build, which is never offered an update, never asks.
@@ -15,7 +17,7 @@ pub fn app_update(handle: &AppHandle, app: &App, version: &str) {
   let (title, body) = looks::notices::APP_UPDATE_NOTIFICATION;
   let body = t(body).replace("{version}", version);
   #[cfg(target_os = "macos")]
-  mac::post(handle, app.layout.app_log(), t(title), body);
+  mac::post(handle, app.layout.app_log(), looks::notices::app_update_notification_id(version), t(title), body);
   #[cfg(not(target_os = "macos"))]
   let _ = (handle, app, title, body);
 }
@@ -37,9 +39,6 @@ mod mac {
   use tauri::AppHandle;
 
   use crate::applog;
-
-  /// The same notification replaces the last one: only the newest version is worth reading.
-  const ID: &str = "app-update";
 
   static HANDLE: OnceLock<AppHandle> = OnceLock::new();
   static DELEGATE: Once = Once::new();
@@ -85,7 +84,7 @@ mod mac {
     });
   }
 
-  pub fn post(handle: &AppHandle, log: PathBuf, title: String, body: String) {
+  pub fn post(handle: &AppHandle, log: PathBuf, id: String, title: String, body: String) {
     let _ = HANDLE.set(handle.clone());
     let center = UNUserNotificationCenter::currentNotificationCenter();
     delegate(&center);
@@ -97,7 +96,7 @@ mod mac {
       let content = UNMutableNotificationContent::new();
       content.setTitle(&NSString::from_str(&title));
       content.setBody(&NSString::from_str(&body));
-      let request = UNNotificationRequest::requestWithIdentifier_content_trigger(&NSString::from_str(ID), &content, None);
+      let request = UNNotificationRequest::requestWithIdentifier_content_trigger(&NSString::from_str(&id), &content, None);
       let log = log.clone();
       let added = RcBlock::new(move |error: *mut NSError| {
         // SAFETY: the center hands a valid NSError or null.
@@ -105,7 +104,10 @@ mod mac {
           applog::write(&log, &format!("notification not shown: {}", error.localizedDescription()));
         }
       });
-      UNUserNotificationCenter::currentNotificationCenter().addNotificationRequest_withCompletionHandler(&request, Some(&added));
+      let center = UNUserNotificationCenter::currentNotificationCenter();
+      // The app posts nothing else: what is left in Notification Center is an older version's.
+      center.removeAllDeliveredNotifications();
+      center.addNotificationRequest_withCompletionHandler(&request, Some(&added));
     });
     center.requestAuthorizationWithOptions_completionHandler(UNAuthorizationOptions::Alert, &asked);
   }
