@@ -59,7 +59,7 @@ function State({ s, address }: { s: Snapshot; address?: boolean }) {
           {p && (
             <div className="w-full text-left">
               <div className="h-2.5 w-full overflow-hidden rounded-full bg-base-300">
-                <div className="bar-moving h-full rounded-full transition-[width] duration-500" style={{ width: `${s.progress?.percent ?? 0}%` }} />
+                <div className="bar-moving h-full rounded-full transition-[width] duration-200 ease-linear" style={{ width: `${s.progress?.percent ?? 0}%` }} />
               </div>
               <div className="mt-2 flex justify-between gap-3 text-sm text-base-content/75">
                 <span>{p.step}</span>

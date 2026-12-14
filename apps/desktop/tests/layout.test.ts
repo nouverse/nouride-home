@@ -68,3 +68,14 @@ test("the sidebar's labels start at the spec's width", () => {
   expect(sidebarShape(spec.sidebar_from - 1)).toBe("rail");
   expect(sidebarShape(spec.sidebar_from)).toBe("labels");
 });
+
+// A percent that moves many times a second starts the bar's move again each time. With an easing that starts slowly the
+// bar never got going: at 80% of a download it stood at about a fifth of its track.
+test("a progress bar moves at a steady pace, so it keeps up with its percent", () => {
+  for (const screen of ["modules/home/HomeScreen.tsx", "modules/versions/VersionsScreen.tsx"]) {
+    const bar = source(screen).match(/className="bar-moving[^"]*"/)?.[0] ?? "";
+    expect(bar, screen).toContain("transition-[width]");
+    expect(bar, screen).toContain("ease-linear");
+    expect(bar, screen).toContain("duration-200");
+  }
+});

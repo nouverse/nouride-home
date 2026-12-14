@@ -14,7 +14,7 @@ function VersionCardView({ name, card, onPress }: { name: string; card: VersionC
       <p className="mt-3">{words}</p>
       {card.progress && (
         <div className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-base-300">
-          <div className="bar-moving h-full rounded-full transition-[width] duration-500" style={{ width: `${card.percent}%` }} />
+          <div className="bar-moving h-full rounded-full transition-[width] duration-200 ease-linear" style={{ width: `${card.percent}%` }} />
         </div>
       )}
       {label && (
