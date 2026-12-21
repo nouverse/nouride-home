@@ -4,6 +4,7 @@
 //! Back and Forward from the View menu, their shortcuts and a mouse's side buttons, by the same rules, and the
 //! two-finger swipe, which is WebKit's own, and a Back in its title bar over a page of Nouride's that draws none
 //! (`title_back`);
+//! a file dropped on it handed to the page, as a browser does;
 //! a file it downloads kept in Downloads as `downloads` says, with a line at the foot of the page. Closed, it is hidden
 //! and kept for `looks::window::DASHBOARD_KEPT_MS`, then destroyed.
 
@@ -168,6 +169,9 @@ fn build(handle: &AppHandle, app: &Arc<App>) -> tauri::Result<WebviewWindow> {
     .inner_size(1200.0, 800.0)
     .min_inner_size(720.0, 520.0)
     .user_agent(&user_agent())
+    // A file dragged onto the window goes to the page, as in a browser, so a chat attaches it. Tauri's own handler,
+    // on by default, answers the drag itself and WebKit never passes it on: the page heard no `dragover` or `drop`.
+    .disable_drag_drop_handler()
     // WebKit drops a click on a `target="_blank"` link before either handler below sees it: this makes it a
     // `window.open`, which `on_new_window` does see.
     .initialization_script(NEW_TABS_SCRIPT)
