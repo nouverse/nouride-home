@@ -29,4 +29,13 @@ class WebDataSpecTest {
     val dashboard = sources.single { it.name == "DashboardActivity.kt" }.readText()
     for (needed in Spec.strings(spec.getJSONArray("needs"))) assertTrue("$needed is not in DashboardActivity.kt", needed in dashboard)
   }
+
+  @Test
+  fun `the session is written down as the dashboard goes out of sight`() {
+    val dashboard = sources.single { it.name == "DashboardActivity.kt" }.readText()
+    val onPause = Regex("""override fun onPause\(\) \{(.*?)\n  }""", RegexOption.DOT_MATCHES_ALL).find(dashboard)?.groupValues?.get(1).orEmpty()
+    val needed = Spec.strings(spec.getJSONArray("onPause"))
+    assertTrue("no words to look for", needed.isNotEmpty())
+    for (one in needed) assertTrue("$one is not in the onPause of DashboardActivity.kt", one in onPause)
+  }
 }

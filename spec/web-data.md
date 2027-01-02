@@ -9,6 +9,9 @@ address the dashboard was opened at. Each app's part is to leave it there. Cases
 - **No app clears any of it, or moves it.** Not at a start, not after an update, not as the dashboard is closed or the
   place changes, and not on "Back to Nouride Home". The dashboard would open on an empty page again, and ask its person
   to sign in.
+- **The session is on the disk once the app is left.** An Android web view writes its cookies down by itself only every
+  half minute, so the app has them written as the dashboard goes out of sight. Who signed in to a Nouride on another
+  computer and closed the app sooner had to sign in again. What WebKit does on a Mac and an iPhone was not looked at.
 - **Who does clear it:** the dashboard, when its person signs out or turns off keeping chats on the device; and the
   person, in the system's own settings.
 
