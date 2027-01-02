@@ -21,7 +21,7 @@ waits on a phone.
 - For the 150 ms rows the phone's connections crossed a link with 75 ms more each way, 15 ms of jitter and 2.5 % of the
   packets lost each way. `ping` over it: 148 ms, 3.3 % lost. The phone's own Wi-Fi: 4 ms, none lost.
 - `between.ts` is kept as it was left: since the runs it names the marks after what is in them and always sends the page
-  whole. One more opening and one more switch with it came out as the rows below.
+  whole. One more opening and one more switch with it on the 150 ms link took 1,810 and 483 ms.
 
 ## What was kept
 
