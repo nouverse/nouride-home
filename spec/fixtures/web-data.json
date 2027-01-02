@@ -1,0 +1,16 @@
+{
+  "about": "What the dashboard keeps in an app's web view stays there: `never` are the words in code that would clear it, keep nothing or move it, and no source of the app holds one; `needs` are those its sources have to hold, and `onPause`, Android's alone, those its dashboard's screen has to hold where it is told that it goes out of sight. See spec/web-data.md.",
+  "android": {
+    "never": ["clearCache(", "WebStorage", "removeAllCookie", "removeSessionCookie", "setAcceptCookie(false", "clearApplicationUserData", "deleteDatabase(", "LOAD_NO_CACHE", "setDataDirectorySuffix", "app_webview"],
+    "needs": ["domStorageEnabled = true"],
+    "onPause": ["CookieManager.getInstance().flush()"]
+  },
+  "desktop": {
+    "never": ["incognito", "clear_all_browsing_data", "data_directory(", "data_store_identifier(", "WKWebsiteDataStore", "nonPersistent", "Library/WebKit"],
+    "needs": []
+  },
+  "ios": {
+    "never": ["nonPersistent", "websiteDataStore", "WKWebsiteDataStore", "removeData(", "deleteCookie", "removeAllCachedResponses", "Library/WebKit"],
+    "needs": []
+  }
+}

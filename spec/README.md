@@ -18,6 +18,7 @@ run.
 | [file-opened.md](file-opened.md) | `fixtures/file-opened.json` | `download/FileOpened.kt` | none: WebKit draws a PDF itself (the page says how the apps differ) | none: WebKit draws a PDF itself |
 | [device-sign-in.md](device-sign-in.md) | `fixtures/device-sign-in.json` | `signin/DeviceSignIn.kt` | `crates/daemon/src/device_sign_in.rs` | none: it opens another computer's Nouride only, whose sign-in page is the way in |
 | [remote-state.md](remote-state.md) | `fixtures/remote-state.json` | `ui/StatusLook.kt` | `crates/looks/src/status.rs` | `Rules/…/RemoteState.swift` |
+| [web-data.md](web-data.md) | `fixtures/web-data.json` | `ui/DashboardActivity.kt` | `apps/desktop/src-tauri/src/windows/dashboard.rs` (its test, `apps/desktop/tests/web-data.test.ts`, reads the sources) | `App/Dashboard.swift` |
 | [layout.md](layout.md) | `fixtures/layout.json` | `ui/Sections.kt` | `apps/desktop/src/commons/lib/sections.ts` (its test, `apps/desktop/tests/layout.test.ts`, as the screens are TypeScript) | none: an iPhone app, one column |
 
 ## Reading a case

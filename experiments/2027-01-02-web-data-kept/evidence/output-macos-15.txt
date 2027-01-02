@@ -1,0 +1,66 @@
+ProductName:		macOS
+ProductVersion:		15.8.3
+BuildVersion:		24H241
+20621.3.11.11.3
+day 0, 2027-01-01: each written and pressed
+  http://left.test:8899/: written, pressed 1 times, no navigator.storage here
+  http://127.0.0.1:8899/: written, pressed 1 times, asked to be held on to: false
+  http://opened.test:8899/: written, pressed 1 times, no navigator.storage here
+  http://used.test:8899/: written, pressed 1 times, no navigator.storage here
+  WebKit's records: gone through
+  on the disk: 127.0.0.1 left.test opened.test used.test
+day 1, 2027-01-02, day of use 2 by WebKit's count, its records gone through: on the disk: 127.0.0.1 left.test opened.test used.test
+day 2, 2027-01-03, day of use 3 by WebKit's count, its records gone through: on the disk: 127.0.0.1 left.test opened.test used.test
+day 3, 2027-01-04, day of use 4 by WebKit's count, its records gone through: on the disk: 127.0.0.1 left.test opened.test used.test
+day 4, 2027-01-05, day of use 5 by WebKit's count, its records gone through: on the disk: 127.0.0.1 left.test opened.test used.test
+day 5, 2027-01-06, day of use 6 by WebKit's count, its records gone through: on the disk: 127.0.0.1 left.test opened.test used.test
+day 6, 2027-01-07, day of use 7 by WebKit's count, its records gone through: on the disk: 127.0.0.1 left.test opened.test used.test
+day 7, 2027-01-08, day of use 8 by WebKit's count, its records gone through: on the disk: 127.0.0.1 left.test opened.test used.test
+day 8, 2027-01-09, day of use 9 by WebKit's count, its records gone through: on the disk: 127.0.0.1 left.test opened.test used.test
+day 9, 2027-01-10, day of use 10 by WebKit's count, its records gone through: on the disk: 127.0.0.1 left.test opened.test used.test
+day 10, 2027-01-11, day of use 11 by WebKit's count, its records gone through: on the disk: 127.0.0.1 left.test opened.test used.test
+day 11, 2027-01-12, day of use 12 by WebKit's count, its records gone through: on the disk: 127.0.0.1 left.test opened.test used.test
+day 12, 2027-01-13, day of use 13 by WebKit's count, its records gone through: on the disk: 127.0.0.1 left.test opened.test used.test
+day 13, 2027-01-14, day of use 14 by WebKit's count, its records gone through: on the disk: 127.0.0.1 left.test opened.test used.test
+day 14, 2027-01-15, day of use 15 by WebKit's count, its records gone through: on the disk: 127.0.0.1 left.test opened.test used.test
+day 15, 2027-01-16, day of use 16 by WebKit's count, its records gone through: on the disk: 127.0.0.1 left.test opened.test used.test
+day 16, 2027-01-17, day of use 17 by WebKit's count, its records gone through: on the disk: 127.0.0.1 left.test opened.test used.test
+day 17, 2027-01-18, day of use 18 by WebKit's count, its records gone through: on the disk: 127.0.0.1 left.test opened.test used.test
+day 18, 2027-01-19, day of use 19 by WebKit's count, its records gone through: on the disk: 127.0.0.1 left.test opened.test used.test
+day 19, 2027-01-20, day of use 20 by WebKit's count, its records gone through: on the disk: 127.0.0.1 left.test opened.test used.test
+day 20, 2027-01-21, day of use 21 by WebKit's count, its records gone through: on the disk: 127.0.0.1 left.test opened.test used.test
+day 21, 2027-01-22, day of use 22 by WebKit's count, its records gone through: on the disk: 127.0.0.1 left.test opened.test used.test
+day 22, 2027-01-23, day of use 23 by WebKit's count, its records gone through: on the disk: 127.0.0.1 left.test opened.test used.test
+day 23, 2027-01-24, day of use 24 by WebKit's count, its records gone through: on the disk: 127.0.0.1 left.test opened.test used.test
+day 24, 2027-01-25, day of use 25 by WebKit's count, its records gone through: on the disk: 127.0.0.1 left.test opened.test used.test
+day 25, 2027-01-26, day of use 26 by WebKit's count, its records gone through: on the disk: 127.0.0.1 left.test opened.test used.test
+day 26, 2027-01-27, day of use 27 by WebKit's count, its records gone through: on the disk: 127.0.0.1 left.test opened.test used.test
+day 27, 2027-01-28, day of use 28 by WebKit's count, its records gone through: on the disk: 127.0.0.1 left.test opened.test used.test
+day 28, 2027-01-29, day of use 29 by WebKit's count, its records gone through: on the disk: 127.0.0.1 left.test opened.test used.test
+day 29, 2027-01-30, day of use 30 by WebKit's count, its records gone through: on the disk: 127.0.0.1 left.test opened.test used.test
+day 30, 2027-01-31, day of use 31 by WebKit's count, its records gone through: on the disk: used.test
+  http://opened.test:8899/: IndexedDB there, written on 2027-01-01, localStorage there, pressed 0 times
+  http://used.test:8899/: IndexedDB there, written on 2027-01-01, localStorage there, pressed 1 times
+  WebKit's records: gone through
+day 31, 2027-02-01, day of use 32 by WebKit's count, its records gone through: on the disk: used.test
+day 32, 2027-02-02, day of use 33 by WebKit's count, its records gone through: on the disk: used.test
+day 33, 2027-02-03, day of use 34 by WebKit's count, its records gone through: on the disk: used.test
+last pressed, by WebKit's record: left.test never, elsewhere.test never, 127.0.0.1 never, opened.test never, used.test 2027-02-03
+the last day, 2027-02-03: each read
+  http://left.test:8899/: IndexedDB gone, localStorage gone, pressed 0 times
+  http://127.0.0.1:8899/: IndexedDB gone, localStorage gone, pressed 0 times
+  http://opened.test:8899/: IndexedDB gone, localStorage gone, pressed 0 times
+  http://used.test:8899/: IndexedDB there, written on 2027-01-01, localStorage there, pressed 0 times
+  WebKit's records: gone through
+control, 2027-02-03: each written and pressed again
+  http://left.test:8899/: written, pressed 1 times, no navigator.storage here
+  http://127.0.0.1:8899/: written, pressed 1 times, asked to be held on to: false
+  http://opened.test:8899/: written, pressed 1 times, no navigator.storage here
+  http://used.test:8899/: written, pressed 1 times, no navigator.storage here
+  WebKit's records: gone through
+  on the disk: 127.0.0.1 left.test opened.test used.test
+control, 2027-02-04, with the switch on
+  http://opened.test:8899/: IndexedDB there, written on 2027-02-03, localStorage there, pressed 0 times
+  http://used.test:8899/: IndexedDB gone, localStorage gone, pressed 1 times
+  WebKit's records: gone through
+  on the disk:

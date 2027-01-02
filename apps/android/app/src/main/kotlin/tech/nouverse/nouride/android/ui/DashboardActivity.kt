@@ -374,6 +374,16 @@ class DashboardActivity : Activity() {
       .show()
   }
 
+  /**
+   * The dashboard goes out of sight, which may be the last this screen is told: the session goes to the disk now. The web
+   * view writes its cookies down by itself only every half minute, so whoever signed in to a Nouride on another computer
+   * and closed the app sooner had to sign in again.
+   */
+  override fun onPause() {
+    super.onPause()
+    CookieManager.getInstance().flush()
+  }
+
   override fun onDestroy() {
     web.destroy()
     super.onDestroy()
